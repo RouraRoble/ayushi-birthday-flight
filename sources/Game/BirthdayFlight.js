@@ -2,10 +2,11 @@ import * as THREE from 'three/webgpu'
 import { color } from 'three/tsl'
 import { MeshDefaultMaterial } from './Materials/MeshDefaultMaterial.js'
 import { BirthdayRunway } from './World/BirthdayRunway.js'
-import { createBirthdayLandmark } from './World/BirthdayLandmarks.js'
+import { createBirthdayLandmark, addDestinationCard } from './World/BirthdayLandmarks.js'
 import { BirthdayWords } from './World/BirthdayWords.js'
 import { birthdayStops } from '../data/airfieldPlaces.js'
 import { openBirthdayCard } from './BirthdayCards.js'
+import { DestinationAlbum } from './DestinationAlbum.js'
 import { FlightAttitude, angleDifference } from './FlightAttitude.js'
 
 const $=id=>document.getElementById(id)
@@ -65,8 +66,10 @@ export class BirthdayFlight {
         this.city=0;this.collected=0;this.flightTime=0;this.cruiseAge=0
         const album=readSaved('ayushi-hangar-palabras',[])
         this.saved=new Set(Array.isArray(album)?album.filter(n=>Number.isInteger(n)&&n>=0&&n<6):[])
-        const read=readSaved('ayushi-hangar-cartas-leidas',[])
-        this.readCards=new Set(Array.isArray(read)?read.filter(n=>Number.isInteger(n)&&n>=0&&n<6):[])
+        this.album=new DestinationAlbum()
+        this.postcards=new Map();this.activePost=null;this.postProjection=new THREE.Vector3()
+        for(const index of this.album.visited)
+            this.postcards.set(index,addDestinationCard(this.landmarks[index],index))
         this.record=Number(readSaved('ayushi-hangar-palabras-record',0))||0
         this.words=new BirthdayWords(game,this.runway,(index,park)=>this.touchWord(index,park))
         game.world.grass.clearFootprints([
@@ -74,12 +77,13 @@ export class BirthdayFlight {
             ...this.words.items.map(word=>word.footprint)
         ])
         this.prepareStars();this.controls()
+        this.setDocked(0);this.mode='intro'
         // Player intent is available after priority 1, before Rapier steps at priority 3.
         game.ticker.events.on('tick',()=>this.step(game.ticker.delta),2)
         game.ticker.events.on('tick',()=>{
             if(this.dockFocus)game.view.focusPoint.trackedPosition.copy(this.dockFocus)
         },6)
-        game.ticker.events.on('tick',()=>this.updateNearby(),10)
+        game.ticker.events.on('tick',()=>{this.updateNearby();this.updatePostcard()},10)
         game.viewport.events.on('throttleChange',()=>{if(this.dockFocus)this.frameParked()},3)
     }
     controls() {
@@ -92,7 +96,7 @@ export class BirthdayFlight {
                 if(!this.auto)this.tell(matchMedia('(pointer: coarse)').matches?'Mantén un dedo donde quieras volar.':'Gira con ← y → o haz clic donde quieras volar.')
             }
         }
-        $('read-card').onclick=()=>this.readCard(this.mode==='ground'?this.nearStop:this.city)
+        $('read-card').onclick=()=>this.readCard(this.activePost)
         const boost=$('race-boost')
         const setBoost=on=>{
             this.boosting=on
@@ -120,16 +124,20 @@ export class BirthdayFlight {
         $('album-close').onclick=()=>$('mail-album').close()
         const canvas=this.game.canvasElement,ray=new THREE.Raycaster()
         let anchor=null
-        canvas.addEventListener('pointerdown',e=>{anchor=e.isPrimary?[e.clientX,e.clientY,e.pointerId,performance.now()]:null})
+        canvas.addEventListener('pointerdown',e=>{anchor=e.isPrimary?[e.clientX,e.clientY,e.pointerId,e.timeStamp]:null})
         canvas.addEventListener('pointercancel',()=>{anchor=null})
         canvas.addEventListener('pointerup',e=>{
             if(!anchor||anchor[2]!==e.pointerId||this.mode==='intro')return
-            const moved=Math.hypot(e.clientX-anchor[0],e.clientY-anchor[1]),held=performance.now()-anchor[3]
+            const moved=Math.hypot(e.clientX-anchor[0],e.clientY-anchor[1]),held=e.timeStamp-anchor[3]
             anchor=null
-            if(moved>7||held>530||document.querySelector('dialog[open]'))return
+            if(moved>7||document.querySelector('dialog[open]')||(held>530&&this.activePost===null))return
             const rect=canvas.getBoundingClientRect()
             ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),this.game.view.camera)
             const glyph=ray.intersectObjects(this.words.pickable,false)[0]
+            if(this.activePost!==null){
+                const city=ray.intersectObject(this.landmarks[this.activePost],true)[0]
+                if(city&&(!glyph||city.distance<glyph.distance)){this.readCard(this.activePost);return}
+            }
             if(glyph){this.touchWord(glyph.object.userData.wordIndex);return}
             if(e.pointerType!=='mouse'||!['flying','loop'].includes(this.mode)||this.game.rayCursor.isAnyIntersecting)return
             const hit=new THREE.Vector3()
@@ -143,41 +151,70 @@ export class BirthdayFlight {
         this.kind=null;this.city=0;this.collected=0;this.flightTime=0;this.clearStars()
         $('flight-options').hidden=$('mailbox').hidden=true
         document.documentElement.classList.add('birthday-mission')
-        this.setDocked(0)
-        this.frameParked()
         this.mode='dispatch'
         const choice=(name,hint,action)=>{
             const node=button(name,action),detail=document.createElement('small')
             detail.textContent=hint;node.append(detail);return node
         }
         this.panel('','¡Feliz cumpleaños, Ayushi!','',[
-            choice('Vuelo libre','Busca tus seis cartas',()=>{
-                this.visit(0);this.tell('Toca las letras para tumbarlas. Pulsa «Leer carta» para abrir tu felicitación.')
+            choice('Vuelo libre','Busca tus cinco cartas',()=>{
+                this.visit(0);this.tell('Se han volado cinco cartas. Despega de Barcelona. La primera te espera en Londres.')
             }),
             choice('Contrarreloj','Recoge estrellas en 1 min',()=>this.launchChallenge())
         ])
     }
     readCard(index){
-        if(index==null||!this.stops[index])return
+        if(index===null||index!==this.currentPost()||!this.album.visited.has(index))return
         openBirthdayCard(index)
-        this.readCards.add(index)
-        save('ayushi-hangar-cartas-leidas',[...this.readCards])
+        this.album.markRead(index)
+    }
+    currentPost(){
+        const index=this.mode==='ground'?this.nearStop:
+            ['visit','arrived','reward'].includes(this.mode)?this.city:null
+        return this.album.visited.has(index)?index:null
+    }
+    updatePostcard(){
+        const index=this.currentPost(),control=$('read-card')
+        if(index!==this.activePost){
+            this.activePost=index
+            if(index!==null){
+                if(!this.postcards.has(index))this.postcards.set(index,addDestinationCard(this.landmarks[index],index))
+                control.textContent='✉  Abrir carta'
+                control.setAttribute('aria-label','Abrir la carta de '+this.stops[index].name)
+            }
+        }
+        if(index===null||document.querySelector('dialog[open]')){control.hidden=true;return}
+        const p=this.postProjection.set(0,2.18,0)
+        this.postcards.get(index).localToWorld(p);p.project(this.game.view.camera)
+        control.hidden=Math.abs(p.x)>1.05||Math.abs(p.y)>.96||Math.abs(p.z)>1
+        if(!control.hidden){
+            const x=(p.x+1)*.5*innerWidth
+            const half=control.offsetWidth*.5+5
+            control.style.left=clamp(x,half,innerWidth-half)+'px'
+            control.style.top=(1-p.y)*.5*innerHeight+'px'
+        }
+    }
+    selectStop(index){
+        if(this.kind!=='free')return
+        if(index===0||this.album.visited.has(index)){this.visit(index);return}
+        if(this.mode!=='loop')this.startLoop(this.mode==='ground'?(this.nearStop??this.nearestStop()):this.city)
+        this.nextCity=index;this.choosePilot(true);this.showStrip()
     }
     openAtlas(){
         const dialog=$('mail-album'),rows=$('album-items')
-        if(!this.kind||dialog.open)return
+        if(!this.kind||dialog.open||this.mode==='landing')return
         const racing=this.kind==='race'
-        $('atlas-note').textContent=racing?'Reloj en pausa. La pista lleva a la siguiente ciudad.':'Toca una ciudad para aterrizar allí y abrir su carta.'
+        $('atlas-note').textContent=racing?'Reloj en pausa. La pista lleva a la siguiente ciudad.':'Elige una ciudad para volar hasta ella. Al aterrizar, toca el destino y abre su carta.'
         rows.replaceChildren()
         this.drawMap()
         this.stops.forEach((s,i)=>{
-            const b=button('',()=>{dialog.close();this.visit(i)})
+            const b=button('',()=>{dialog.close();this.selectStop(i)})
             b.disabled=racing
             const city=document.createElement('strong'),word=document.createElement('span')
-            city.textContent=s.name;word.textContent=this.readCards.has(i)?'✓ Carta leída':'Carta de cumpleaños'
+            city.textContent=s.name;word.textContent=i===0?'Salida':this.album.read.has(i)?'✓ Carta leída':this.album.visited.has(i)?'Carta por leer':'Por descubrir'
             b.append(city,word);rows.append(b)
         })
-        $('atlas-phrase').textContent='Cartas leídas · '+this.readCards.size+' de 6'
+        $('atlas-phrase').textContent='Cartas leídas · '+this.album.read.size+' de 5'
         const places=$('place-items');places.replaceChildren()
         places.closest('details').hidden=racing
         const facilities=[['Letras de bienvenida','Mover las letras de Ayushi'],['Horno de galletas','Sacar una galleta'],['Bolera','Mover las barreras'],['Laboratorio','Ensayar el confeti'],['Máquina del tiempo','Adelantar el cielo'],['Gramola','Tocar la gramola']]
@@ -201,7 +238,7 @@ export class BirthdayFlight {
         pen.setLineDash([8,5]);pen.strokeStyle='#ffe1a4';pen.lineWidth=3;pen.stroke();pen.setLineDash([])
         const pins=$('sector-pins');pins.replaceChildren()
         this.stops.forEach((s,i)=>{
-            const pin=button(s.code,()=>{$('mail-album').close();this.visit(i)})
+            const pin=button(s.code,()=>{$('mail-album').close();this.selectStop(i)})
             const {x,y}=map.worldToMap(this.track.getPointAt(s.u))
             pin.style.left=(x*100)+'%';pin.style.top=(y*100)+'%'
             pin.disabled=this.kind==='race'
@@ -226,6 +263,7 @@ export class BirthdayFlight {
         $('mail-panel').hidden=true;$('flight-strip').hidden=false;this.refreshStrip();this.updateNearby()
     }
     visit(index){
+        if(index!==0&&!this.album.visited.has(index))return
         this.kind='free';this.clearStars();this.setDocked(index);this.mode='visit'
         this.frameParked()
         this.showStrip();this.updateNearby()
@@ -239,6 +277,7 @@ export class BirthdayFlight {
     frameParked(target=null){
         const view=this.game.view,focus=view.focusPoint
         this.dockFocus=null
+        if(!target&&this.city===0){focus.isTracking=true;this.setViewAngle(25);return}
         if(!target){
             const p=this.place,city=new THREE.Box3().setFromObject(this.landmarks[this.city])
             const aircraft=new THREE.Box3(p.clone().add(new THREE.Vector3(-2.9,-1,-2.9)),p.clone().add(new THREE.Vector3(2.9,1,2.9)))
@@ -275,10 +314,7 @@ export class BirthdayFlight {
         const now=performance.now()
         if(this.mode!=='arrived'&&this.lastWord===index&&now-this.lastTouch<220)return
         this.lastWord=index;this.lastTouch=now
-        if(park&&this.mode==='loop'){
-            if(index===6)this.visitBuilding(this.words.items[6].point,'Letras de bienvenida')
-            else this.visit(index)
-        }
+        if(park&&this.mode==='loop'&&index===6)this.visitBuilding(this.words.items[6].point,'Letras de bienvenida')
         if(index===6){
             this.words.bounce(index)
             this.tell('Ayushi Kanda, comandante de este aeropuerto. Si las letras vuelven a caerse, esta vez le toca recogerlas a la torre.')
@@ -313,6 +349,7 @@ export class BirthdayFlight {
                 return onApron||this.nearWord===i
             })
             this.nearStop=index<0?null:index
+            this.album.arrive(this.nearStop)
             this.refreshStrip()
         }
         const node=$('use-nearby')
@@ -338,7 +375,7 @@ export class BirthdayFlight {
         const option=(label,fn)=>button(label,()=>{menu.close();fn()})
         const actions=[]
         $('current-game').textContent=this.kind==='free'?'Vuelo libre · Explora sin reloj.':'Contrarreloj · El reloj está en pausa.'
-        if(this.kind==='free'&&['loop','visit','site'].includes(this.mode))
+        if(this.kind==='free'&&['visit','site'].includes(this.mode))
             actions.push(option('Rodar por tierra',()=>this.freeTaxi()))
         if(this.mode==='flying'||this.mode==='loop')
             actions.push(option('Volver a la pista',()=>this.rejoin()))
@@ -352,7 +389,8 @@ export class BirthdayFlight {
         this.dockFocus=null;this.setViewAngle(25)
         this.u=this.stops[index].u;this.joinU=null;this.returning=false
         const p=this.track.getPointAt(this.u),t=this.track.getTangentAt(this.u)
-        this.heading=Math.atan2(t.z,t.x);this.place.copy(p);this.place.y+=1.04
+        this.heading=index===0?-this.game.respawns.getDefault().rotation:Math.atan2(t.z,t.x)
+        this.place.copy(p);this.place.y+=1.04
         this.attitude.reset(this.heading);this.boosting=false;this.aim=null;this.nearStop=null
         $('race-boost').setAttribute('aria-pressed','false')
         $('race-boost').textContent='Acelerar'
@@ -417,6 +455,7 @@ export class BirthdayFlight {
         if(this.stripKey===key)return
         this.stripKey=key
         $('flight-options').hidden=$('mailbox').hidden=!this.kind
+        $('mailbox').disabled=this.mode==='landing'
         const moving=this.mode==='loop'||this.mode==='flying'
         const atCity=['visit','ready','arrived'].includes(this.mode)
         const taxi=this.mode==='ground'
@@ -435,7 +474,6 @@ export class BirthdayFlight {
         }else if(this.mode==='site')name=this.siteName
         $('destination').textContent=name
         $('instruments').textContent=status
-        $('read-card').hidden=!(atCity||(taxi&&this.nearStop!==null))
         $('pilot-toggle').hidden=!(moving||atCity||taxi||this.mode==='site')
         $('pilot-toggle').textContent=action
         $('race-boost').hidden=!(moving&&racing)
@@ -503,8 +541,10 @@ export class BirthdayFlight {
             this.commitPose(this.landBank*(1-ease),this.landPitch*(1-ease))
             if(t>=1){
                 this.setDocked(this.nextCity);this.clearStars()
+                this.album.arrive(this.city)
                 this.mode=this.kind==='race'?'arrived':'visit'
-                this.frameParked();this.showStrip()
+                this.updatePostcard();this.frameParked();this.showStrip()
+                if(this.city>0&&!this.album.read.has(this.city))this.tell('Has llegado a '+this.stops[this.city].name+'. Toca el monumento o la carta para leerla.')
             }
             return
         }
@@ -605,7 +645,7 @@ export class BirthdayFlight {
             this.mode='reward'
             const final=this.city===5
             const next=final?button('Ver resultado',()=>this.finish()):button('Despegar hacia '+this.stops[this.city+1].name,()=>this.depart(true))
-            this.panel(this.stops[this.city].name.toUpperCase(),'¡Embarque abierto!',q[4],[next,button('Leer carta',()=>this.readCard(this.city))])
+            this.panel(this.stops[this.city].name.toUpperCase(),'¡Embarque abierto!',q[4],[next])
         }))
         this.panel(this.stops[this.city].name.toUpperCase()+' · TORRE DE CONTROL','Pregunta de la torre',q[0],answers)
     }

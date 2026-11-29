@@ -1,19 +1,40 @@
 import * as THREE from 'three/webgpu'
-import { color } from 'three/tsl'
-import { MeshDefaultMaterial } from '../Materials/MeshDefaultMaterial.js'
 import sections from '../../data/runway-center.json'
 
-// Centre pairs from refRoad's UV cross-sections, ordered from the original circuit gantry.
-// The two branches meet in plan; the north/south branch passes above the east/west lane.
+// The published road is the native Folio mesh. These points only guide the aircraft.
 export class AirfieldCurve extends THREE.Curve {
-    constructor() {
+    constructor(spawn, roadHeight) {
         super()
-        this.points = sections.map(([x,y,z]) => new THREE.Vector3(x,y,z))
-        this.points.push(this.points[0].clone())
-        this.distances = [0]
+        const circuit=sections.map(([x,,z])=>new THREE.Vector3(x,roadHeight,z))
+        const originalDistances=[0]
+        for(let i=0;i<circuit.length;i++)
+            originalDistances.push(originalDistances[i]+circuit[i].distanceTo(circuit[(i+1)%circuit.length]))
+        const indexAt=fraction=>originalDistances.findIndex(distance=>distance>=fraction*originalDistances.at(-1))
+        const entrance=indexAt(.154),exit=indexAt(.943)
+        const origin=spawn.position.clone().setY(roadHeight)
+        const forward=new THREE.Vector3(Math.cos(spawn.rotation),0,-Math.sin(spawn.rotation))
+        const fromOrigin=(distance,height=0)=>origin.clone().addScaledVector(forward,distance).setY(roadHeight+height)
+        const tangentAt=i=>circuit[i+1].clone().sub(circuit[i-1]).normalize()
+        const east=(x,y,z)=>new THREE.Vector3(x,y+roadHeight,z)
+        const sample=points=>{
+            const curve=new THREE.CatmullRomCurve3(points)
+            return curve.getSpacedPoints(Math.ceil(curve.getLength()/.9))
+        }
+        // Leave the original welcome circle nose first, then climb over the eastern village.
+        const outbound=sample([origin,fromOrigin(6),fromOrigin(14,2.4),
+            east(64,7,38),east(69,9.5,22),east(66,9,1),east(60,7,-23),
+            east(54,2.6,-43),circuit[entrance].clone().addScaledVector(tangentAt(entrance),-6),circuit[entrance]])
+        const inbound=sample([circuit[exit],circuit[exit].clone().addScaledVector(tangentAt(exit),5),
+            east(-2,4,32),east(12,7,29),fromOrigin(-15,3),fromOrigin(-6),origin])
+        this.points=[...outbound.slice(0,-1),...circuit.slice(entrance,exit+1),...inbound.slice(1)]
+        this.distances=[0]
         for(let i=1;i<this.points.length;i++)
             this.distances.push(this.distances[i-1]+this.points[i].distanceTo(this.points[i-1]))
-        this.length = this.distances.at(-1)
+        this.length=this.distances.at(-1)
+        this.stopUs=[0,...[.165,.345,.52,.745,.87].map(fraction=>{
+            const index=outbound.length-1+indexAt(fraction)-entrance
+            return this.distances[index]/this.length
+        })]
     }
     getLength() { return this.length }
     getPoint(t,target=new THREE.Vector3()) { return this.getPointAt(t,target) }
@@ -50,15 +71,16 @@ export class AirfieldCurve extends THREE.Curve {
 
 export class BirthdayRunway {
     constructor(game) {
-        this.game=game;this.curve=new AirfieldCurve()
-        this.group=new THREE.Group();this.group.name='Pista 29 · circuito perimetral'
-        game.scene.add(this.group)
-        this.drawSurface()
+        this.game=game
+        const road=game.world.scenery.references.items.get('road')[0]
+        this.curve=new AirfieldCurve(game.respawns.getDefault(),road.position.y)
         this.stops=[
-            ['BCN','Barcelona',0],['LHR','Londres',.165],['BIO','Bilbao',.345],
-            ['AGR','Agra',.52],['NYC','Nueva York',.745],['TFS','Tenerife',.87]
-        ].map(([code,name,u])=>({code,name,u,landmarkPosition:this.findPad(u)}))
-        this.drawMarkings()
+            ['BCN','Barcelona'],['LHR','Londres'],['BIO','Bilbao'],
+            ['AGR','Agra'],['NYC','Nueva York'],['TFS','Tenerife']
+        ].map(([code,name],i)=>{
+            const u=this.curve.stopUs[i]
+            return {code,name,u,landmarkPosition:this.findPad(u)}
+        })
         this.initTraffic()
         game.ticker.events.on('tick',()=>this.flyTraffic(),10)
     }
@@ -88,67 +110,6 @@ export class BirthdayRunway {
             if(score<lowest){lowest=score;best=p.clone();best.y=Math.max(-.05,median)+.065}
         }
         return best
-    }
-    drawSurface() {
-        const ref=this.game.world.scenery.references.items.get('road')[0]
-        const n=560,points=[],uv=[],indices=[]
-        for(let i=0;i<=n;i++){
-            const u=i/n
-            for(const side of [-1,1]){
-                points.push(...this.lane(u,side*4.93,.018).toArray());uv.push(u*60,(side+1)*.5)
-            }
-            if(i<n){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2)}
-        }
-        const geom=new THREE.BufferGeometry()
-        geom.setAttribute('position',new THREE.Float32BufferAttribute(points,3))
-        geom.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geom.setIndex(indices);geom.computeVertexNormals()
-        const mesh=new THREE.Mesh(geom,ref.material)
-        mesh.receiveShadow=true;mesh.name='Pavimento · material original del circuito'
-        this.group.add(mesh);ref.visible=false
-        const R=this.game.RAPIER,world=this.game.physics.world
-        const pavement=world.createRigidBody(R.RigidBodyDesc.fixed())
-        world.createCollider(R.ColliderDesc.trimesh(new Float32Array(points),new Uint32Array(indices))
-            .setCollisionGroups(this.game.physics.categories.floor).setFriction(.72),pavement)
-        const bridgeY=this.curve.getPointAt(.646).y
-        if(bridgeY>1){
-            const concrete=new MeshDefaultMaterial({colorNode:color('#ab907f')})
-            for(const x of [-42.8,-33.6])for(const z of [-35,-20]){
-                const height=this.curve.points.reduce((q,p)=>Math.abs(p.x+38.197)<.25&&Math.abs(p.z-z)<1.0?Math.max(q,p.y):q,1)
-                const pier=new THREE.Mesh(new THREE.BoxGeometry(.56,height,.64),concrete);pier.position.set(x,height*.5,z)
-                pier.castShadow=true;this.group.add(pier)
-            }
-        }
-    }
-    drawMarkings(){
-        const matrices={white:[],yellow:[],blue:[],amber:[]},dummy=new THREE.Object3D()
-        const mark=(kind,u,offset,elevation,length,width,height)=>{
-            dummy.position.copy(this.lane(u,offset,elevation))
-            const t=this.curve.getTangentAt(u)
-            dummy.rotation.set(0,-Math.atan2(t.z,t.x),0,'YXZ')
-            dummy.rotation.z=Math.asin(THREE.MathUtils.clamp(t.y,-1,1))
-            dummy.scale.set(length,height,width);dummy.updateMatrix();matrices[kind].push(dummy.matrix.clone())
-        }
-        const len=this.curve.length
-        for(let i=0;i<Math.floor(len/5);i++)mark('white',i/Math.floor(len/5),0,.070,2.6,.18,.02)
-        const n=470
-        for(let i=0;i<n;i++)for(const side of [-1,1])mark('white',i/n,side*4.52,.060,len/n*1.035,.095,.02)
-        for(let i=0;i<90;i++)for(const side of [-1,1])mark(i%5===0?'amber':'blue',i/90,side*4.78,.12,.17,.17,.14)
-        for(const {u} of this.stops){
-            for(const offset of [-3.42,-2.76,-2.10,-1.44,1.44,2.10,2.76,3.42])mark('white',u-.004,offset,.079,2.3,.32,.02)
-            for(const side of [-1,1])mark('yellow',u+.007,side*3,.073,1.0,.24,.02)
-        }
-        const materials={white:new MeshDefaultMaterial({colorNode:color('#f4e2cd')}),yellow:new MeshDefaultMaterial({colorNode:color('#f7c777')}),
-            blue:new THREE.MeshBasicNodeMaterial({color:new THREE.Color('#81d7ff').multiplyScalar(1.5)}),
-            amber:new THREE.MeshBasicNodeMaterial({color:new THREE.Color('#ffd397').multiplyScalar(1.6)})}
-        for(const [kind,list] of Object.entries(matrices)){
-            const batch=new THREE.InstancedMesh(new THREE.BoxGeometry(),materials[kind],list.length)
-            list.forEach((m,i)=>batch.setMatrixAt(i,m));batch.receiveShadow=true;batch.computeBoundingSphere();this.group.add(batch)
-        }
-        const c=document.createElement('canvas');c.width=256;c.height=256
-        const ctx=c.getContext('2d');ctx.font='bold 156px Arial';ctx.fillStyle='#fff2dc';ctx.textAlign='center';ctx.fillText('29',128,180)
-        const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace
-        const number=new THREE.Mesh(new THREE.PlaneGeometry(3.2,4.3),new THREE.MeshBasicNodeMaterial({map:texture,transparent:true,depthWrite:false}))
-        number.position.copy(this.lane(.005,0,.10));number.rotation.x=-Math.PI/2;this.group.add(number)
     }
     initTraffic(){
         const player=this.game.world.visualVehicle.aircraft

@@ -1,12 +1,5 @@
 const cards = [
-  {
-    city:'Barcelona',code:'BCN',theme:'post',caption:'BARCELONA AIR MAIL OFFICE',
-    title:'The Great Birthday Post Run',subtitle:'Dispatch order for Captain Ayushi',
-    inside:'Capitana Ayushi,',message:[
-      'Hemos contado cinco cartas de cumpleaños, cinco sobres y exactamente cero pisapapeles. Al abrir el hangar han despegado las cinco. El único que ha seguido en su sitio es el funcionario encargado de correr detrás.',
-      'Sales de Barcelona. La primera postal se ha subido a un autobús rojo en Londres. Si te encuentras las otras, ábrelas antes de que alguien intente facturar la tarta.'
-    ],farewell:'Tus amigos de tierra, actualmente sujetando las servilletas.',stamp:'BCN · ORDEN DE VUELO'
-  },
+  null, // Barcelona is the departure gate.
   {
     city:'Londres',code:'LON',theme:'london',caption:'THE LONDON TEA POST',
     title:'First class, with biscuits',subtitle:'A birthday dispatch from England',
@@ -74,34 +67,7 @@ function illustrate(canvas, theme) {
     ctx.font='bold '+size+'px Georgia';ctx.fillStyle=color;ctx.textAlign='center';ctx.fillText(txt,x,y);
   }
   ctx.lineJoin='round';ctx.lineCap='round';
-  if (theme === 'post') {
-    const blue='#345765',red='#a54237',cream='#fff3d8';
-    function bird(x,y,sz,angle) {
-      ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(sz,sz);
-      line('M-43 18 Q-24 7 -12 -3 Q-30 -11 -45 -47 Q-19 -34 3 -16 Q10 -25 18 -59 Q30 -38 18 -13 Q32 -20 39 -10 L48 -7 L38 -5 Q28 4 10 6 Q-11 13 -38 35 L-23 14 Z',blue,1.6,blue);
-      line('M-35 -36 Q-16 -27 -3 -15 M-23 -26 L1 -12 M20 -46 Q21 -31 14 -21',cream,1.3);
-      line('M-22 14 Q3 3 14 -5 Q19 -10 31 -9 Q19 1 7 5 Z','',0,cream);
-      line('M21 -4 Q29 -12 35 -9 Q30 -3 21 -2Z','',0,red);
-      ellipse(33,-10,1.2,1.2,null,cream);ctx.restore();
-    }
-    ctx.setLineDash([3,5]);line('M17 158 C49 138 79 173 91 150 S49 115 55 149 S102 173 132 137',red,1.2);ctx.setLineDash([]);
-    ctx.save();ctx.translate(233,103);ctx.rotate(-.16);
-    line('M-66 -37 L66 -37 L66 37 L-66 37Z',blue,1.4,cream);
-    ctx.save();ctx.clip(new Path2D('M-65 -36H65V36H-65Z'));
-    for(let i=-86;i<84;i+=16) {
-      line('M'+i+' -37 l7 0 -3 5 h-7Z','',0,red);
-      line('M'+(i+8)+' -37 l7 0 -3 5 h-7Z','',0,blue);
-      line('M'+i+' 32 l7 0 -3 5 h-7Z','',0,blue);
-    }
-    ctx.restore();
-    line('M-63 -33 L-2 8 Q0 10 3 8 L63 -33 M-63 31 L-21 -3 M63 31 L22 -3',blue,1);
-    ellipse(0,7,9,8,null,red);text('A',0,10,9,cream);ctx.restore();
-    bird(135,84,1.02,-.13);bird(310,54,.51,.15);
-    ctx.save();ctx.translate(320,150);ctx.rotate(.14);
-    ellipse(0,0,23,23,red);ellipse(0,0,19,19,red);text('BCN',0,-1,11,red);text('29 NOV',0,9,6,red);
-    for(let i=-8;i<12;i+=5)line('M15 '+i+' q10 -4 19 0 t19 0',red,.8);
-    ctx.restore();
-  } else if(theme==='london'){
+  if (theme === 'london'){
     const ink='#324b50',cream='#fff4d8',red='#a63d38',green='#526f62',gold='#b49458';
     // A London postal vignette: Elizabeth Tower behind a two-decker, with a pillar box.
     for(let i=0;i<4;i++){const y=148+i*9;line('M22 '+y+'Q91 '+(y-5)+' 155 '+y+'T287 '+y+'T398 '+y,green,.75)}
@@ -193,7 +159,7 @@ function element(tag, className, text) {
 }
 
 const descriptions = [
-  'Golondrinas sobre un sobre de correo aéreo de Barcelona.',
+  null,
   'Un autobús rojo de dos pisos pasa junto al Big Ben.',
   'Puppy cubierto de flores junto al Guggenheim y la ría de Bilbao.',
   'El Taj Mahal reflejado en su estanque.',
@@ -201,7 +167,45 @@ const descriptions = [
   'El Teide, el mar y una flor de loto.'
 ]
 
-export const birthdayCardCities = cards.map(card => card.city)
+export const birthdayCardCities = cards.map(card => card?.city ?? 'Barcelona')
+
+export function drawCardPages(index) {
+  const card=cards[index]
+  const page=()=>{const canvas=document.createElement('canvas');canvas.width=512;canvas.height=720;return canvas}
+  const left=page(),right=page()
+  const dark=card.theme==='night'
+  const ink=dark?'#f8e5b6':'#354d50', paper=dark?'#263950':'#fff0d5'
+  const decorate=(canvas,bg,border)=>{
+    const ctx=canvas.getContext('2d')
+    ctx.fillStyle=bg;ctx.fillRect(0,0,512,720)
+    ctx.strokeStyle=border;ctx.lineWidth=3;ctx.strokeRect(15,16,482,688)
+    return ctx
+  }
+  const cover=decorate(left,paper,dark?'#c7a676':'#a47b69')
+  cover.fillStyle=ink;cover.textAlign='center';cover.font='bold 18px Georgia'
+  cover.fillText(card.caption,256,65,443)
+  const art=document.createElement('canvas')
+  illustrate(art,card.theme);cover.drawImage(art,24,147,464,232)
+  cover.font='italic 44px Georgia';cover.fillText(card.title,256,459,447)
+  cover.font='22px Georgia';cover.fillText(card.subtitle,256,509,430)
+  cover.font='bold 19px Georgia';cover.fillText(card.stamp,256,636,441)
+  const note=decorate(right,'#fff6e6','#bca98e')
+  note.fillStyle='#825952';note.font='bold 19px Georgia';note.fillText(card.city.toUpperCase(),36,59)
+  note.fillStyle='#37494a';note.font='italic 31px Georgia';note.fillText(card.inside,36,110,442)
+  let y=168
+  const paragraph=text=>{
+    let line=''
+    for(const word of text.split(' ')){
+      const next=line?line+' '+word:word
+      if(line&&note.measureText(next).width>437){note.fillText(line,36,y);y+=29;line=word}
+      else line=next
+    }
+    if(line){note.fillText(line,36,y);y+=44}
+  }
+  note.font='22px Georgia';card.message.forEach(paragraph)
+  note.fillStyle='#875860';note.font='italic 21px Georgia';paragraph(card.farewell)
+  return [left,right]
+}
 
 export function openBirthdayCard(index) {
   const card = cards[index]
@@ -242,7 +246,12 @@ export function openBirthdayCard(index) {
   if (window.flightAudioButton) footer.append(window.flightAudioButton())
   dialog.append(sheet, footer)
   document.body.append(dialog)
-  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close() })
+  let backdropPress = false
+  dialog.addEventListener('pointerdown', event => { backdropPress = event.target === dialog })
+  dialog.addEventListener('click', event => {
+    if (backdropPress && event.target === dialog) dialog.close()
+    backdropPress = false
+  })
   dialog.addEventListener('close', () => {
     dialog.remove()
     if (opener?.isConnected && !opener.hidden && !document.querySelector('dialog[open]')) opener.focus({preventScroll: true})

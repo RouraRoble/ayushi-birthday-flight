@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu'
+import { drawCardPages } from '../BirthdayCards.js'
 import { attribute, texture } from 'three/tsl'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -479,5 +480,24 @@ export function createBirthdayLandmark(game,index,farSide)
     const label=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.72),new MeshDefaultMaterial({colorNode:texture(tex).rgb,side:THREE.DoubleSide}))
     label.name='Placa '+code
     label.position.set(signX,.79,signZ);label.rotation.y=signAngle;group.add(label);group.name=name
+    group.userData.sign=label
     return group
+}
+
+export function addDestinationCard(landmark,index) {
+    const book=new THREE.Group(),sign=landmark.userData.sign
+    book.name='Carta de '+landmark.name;book.position.copy(sign.position)
+    book.position.y+=.37;book.rotation.y=sign.rotation.y
+    drawCardPages(index).forEach((canvas,page)=>{
+        const map=new THREE.CanvasTexture(canvas)
+        map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4
+        const side=page===0?-1:1
+        const panel=new THREE.Mesh(new THREE.PlaneGeometry(1.48,2.08),new MeshDefaultMaterial({
+            colorNode:texture(map).rgb,side:THREE.DoubleSide
+        }))
+        panel.geometry.translate(side*.74,1.04,0);panel.rotation.y=-side*.20
+        book.add(panel)
+    })
+    landmark.add(book)
+    return book
 }

@@ -10,15 +10,10 @@ export class Grass
         this.game = Game.getInstance()
 
         this.subdivisions = 280
-        const halfExtent = this.game.view.optimalArea.radius
-        this.size = halfExtent * 2
-        this.geometrySpan=this.size
+        // A fixed world-space patch keeps the blades the same size as the camera opens up at a stop.
+        this.size = 88
         this.count = this.subdivisions * this.subdivisions
         this.fragmentSize = this.size / this.subdivisions
-
-        this.surface = this.size * this.size
-        this.surfaceIdeal = 2000
-        this.surfaceOverflow = Math.max(0, this.surface - this.surfaceIdeal) / this.surfaceIdeal
 
         this.setGeometry()
         this.setMaterial()
@@ -29,19 +24,6 @@ export class Grass
             this.update()
         }, 10)
 
-        // Resize
-        this.game.viewport.events.on('viewAreaChange', () =>
-        {
-            const halfExtent = this.game.view.optimalArea.radius
-            this.size = halfExtent * 2
-            this.surface = this.size * this.size
-            this.surfaceOverflow = Math.max(0, this.surface - this.surfaceIdeal) / this.surfaceIdeal
-            
-            this.sizeUniform.value = this.size
-            this.bladeWidth.value = 0.1 * (1 + this.surfaceOverflow * 0.4)
-            this.bladeHeight.value = 0.6 * (1 + this.surfaceOverflow * 0.4)
-
-        }, 2)
     }
 
     setGeometry()
@@ -101,8 +83,8 @@ export class Grass
         const wind = varying(vec2())
         const bladePosition = varying(vec2())
 
-        this.bladeWidth = uniform(0.1 * (1 + this.surfaceOverflow * 0.5))
-        this.bladeHeight = uniform(0.6 * (1 + this.surfaceOverflow * 0.5))
+        this.bladeWidth = uniform(0.14)
+        this.bladeHeight = uniform(0.82)
         this.bladeHeightRandomness = uniform(0.6)
         this.sizeUniform = uniform(this.size)
 
@@ -141,12 +123,14 @@ export class Grass
         this.material.positionNode = Fn(() =>
         {
             // Blade position
-            const position = attribute('position').mul(this.sizeUniform.div(this.geometrySpan))
+            const position = attribute('position')
 
             const loopPosition = position.sub(this.center)
             const halfSize = this.sizeUniform.mul(0.5)
             loopPosition.x.assign(mod(loopPosition.x.add(halfSize), this.sizeUniform).sub(halfSize))
             loopPosition.y.assign(mod(loopPosition.y.add(halfSize), this.sizeUniform).sub(halfSize))
+            const edge = max(loopPosition.x.abs(), loopPosition.y.abs()).div(halfSize)
+            const density = smoothstep(0.78, 1, edge).oneMinus()
 
             const position3 = vec3(loopPosition.x, 0, loopPosition.y).add(vec3(this.center.x, 0, this.center.y))
             const worldPosition = modelWorldMatrix.mul(position3)
@@ -158,10 +142,11 @@ export class Grass
                 .mul(this.bladeHeightRandomness.mul(attribute('heightRandomness')).add(this.bladeHeightRandomness.oneMinus()))
                 .mul(heightVariation)
                 .mul(terrainDataGrass)
+                .mul(density)
 
             // Shape
             const shape = vec3(
-                bladeShape.element(vertexLoopIndex.mod(3).mul(2)).mul(this.bladeWidth).mul(terrainDataGrass),
+                bladeShape.element(vertexLoopIndex.mod(3).mul(2)).mul(this.bladeWidth).mul(terrainDataGrass).mul(density),
                 bladeShape.element(vertexLoopIndex.mod(3).mul(2).add(1)).mul(height),
                 0
             )
@@ -225,6 +210,7 @@ export class Grass
 
     update()
     {
-        this.center.value.set(this.game.view.optimalArea.position.x, this.game.view.optimalArea.position.z)
+        const focus = this.game.view.focusPoint.smoothedPosition
+        this.center.value.set(focus.x, focus.z)
     }
 }

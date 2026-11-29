@@ -2,6 +2,7 @@ import './threejs-override.js'
 import { Game } from './Game/Game.js'
 import consoleLog from './data/consoleLog.js'
 import { birthdayCardCities, openBirthdayCard } from './Game/BirthdayCards.js'
+import { DestinationAlbum } from './Game/DestinationAlbum.js'
 
 if(import.meta.env.VITE_LOG)
     console.log(
@@ -18,16 +19,21 @@ game.ready.catch(error => {
     panel.hidden = false
     document.getElementById('mail-tag').textContent = 'TERMINAL DE BARCELONA · UA 2911'
     document.getElementById('mail-title').textContent = '¡Feliz cumpleaños, Ayushi!'
-    document.getElementById('mail-copy').textContent = 'La pista 3D no se ha podido abrir. Tus cartas están aquí. Toca una ciudad para leer la suya.'
+    const copy = document.getElementById('mail-copy')
     const actions = document.getElementById('mail-actions')
-    for(const [index, city] of birthdayCardCities.entries()){
+    const album = new DestinationAlbum()
+    function action(label,select){
         const button = document.createElement('button')
-        button.textContent = city
-        button.onclick = () => openBirthdayCard(index)
-        actions.append(button)
+        button.textContent=label;button.onclick=select;return button
     }
-    const retry = document.createElement('button')
-    retry.textContent = 'Reintentar el vuelo 3D'
-    retry.onclick = () => location.reload()
-    actions.append(retry)
+    function arrive(index){
+        const city=birthdayCardCities[index],next=(index+1)%birthdayCardCities.length
+        album.arrive(index)
+        document.getElementById('mail-tag').textContent=city.toUpperCase()+' · UA 2911'
+        copy.textContent=index===0?'En este navegador puedes hacer el viaje en postales. Sales de Barcelona. La primera carta te espera en Londres.':'Has aterrizado en '+city+'. Toca tu destino para abrir la carta.'
+        actions.replaceChildren()
+        if(index>0)actions.append(action('✉ '+city,()=>{openBirthdayCard(index);album.markRead(index)}))
+        actions.append(action('Volar a '+birthdayCardCities[next],()=>arrive(next)),action('Reintentar el vuelo 3D',()=>location.reload()))
+    }
+    arrive(0)
 })

@@ -1,10 +1,10 @@
 # El hangar de Ayushi
 
-[Jugar desde el móvil o el ordenador](https://rouraroble.github.io/ayushi-birthday-flight/)
+[Jugar desde el móvil o el ordenador](https://rouraroble.github.io/ayushi/)
 
 Para jugar en local, haz doble clic en **Abrir el hangar.cmd** para jugar en este ordenador. **Abrir en el movil.cmd** muestra una dirección para el teléfono cuando ambos están conectados a la misma red. El ordenador sirve el juego desde la carpeta `dist` mientras está encendido.
 
-El vuelo sale de Barcelona. En **Vuelo libre**, pulsa **Despegar** para seguir la pista hasta Londres. Después vienen Bilbao, Agra, Nueva York, Tenerife y la vuelta a Barcelona. El avión aterriza solo. En cada ciudad puedes tumbar las letras y pulsar **Leer carta**. **Mapa** también permite saltar a otra ciudad o visitar los edificios. El navegador recuerda las cartas que has leído.
+El vuelo sale de Barcelona, desde el mismo círculo en el que aparece el avión. Pulsa **Despegar** para volar a Londres. Después vienen Bilbao, Agra, Nueva York, Tenerife y la vuelta a Barcelona. Hay una carta en cada uno de los cinco destinos. Cuando el avión aterrice, toca el monumento o la postal que aparece en el escenario. Las letras grandes también se pueden tumbar. En **Mapa** puedes poner rumbo a una ciudad y volver a las que ya has descubierto.
 
 En **Contrarreloj**, recoge las 36 estrellas y llega a Tenerife en menos de un minuto. **Acelerar** aumenta la velocidad y **Aflojar** la reduce. El reloj se para en las escalas y mientras consultas el mapa, una carta o el menú. Acierta la pregunta de cada ciudad para seguir. Puedes volver a intentarlo al final y mejorar tu récord.
 

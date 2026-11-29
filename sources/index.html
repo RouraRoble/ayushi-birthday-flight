@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#171221">
-    <meta name="description" content="Un viaje de cumpleaños para Ayushi. Despega de Barcelona, abre seis cartas de su pandilla o corre contra el reloj.">
+    <meta name="description" content="Un viaje de cumpleaños para Ayushi. Despega de Barcelona y encuentra las cinco cartas de su pandilla.">
     <title>El hangar de Ayushi · UA 2911</title>
     <link rel="stylesheet" href="./style/index.styl">
 
@@ -31,9 +31,9 @@
     </nav>
     <div id="gate-message" class="hangar-gate"><strong>Feliz cumpleaños, Ayushi</strong><span id="gate-info">Preparando la pista…</span></div>
     <button id="accessible-start" hidden>Toca para empezar</button>
+    <button id="read-card" class="destination-post" hidden>Abrir carta del destino</button>
     <div id="flight-strip" role="region" aria-label="Vuelo" hidden>
       <div class="flight-readout"><span id="instruments"></span><strong id="destination"></strong></div>
-      <button id="read-card" hidden>Leer carta</button>
       <button id="use-nearby" hidden></button>
       <button id="pilot-toggle" hidden></button>
       <button id="race-boost" aria-pressed="false" hidden>Acelerar</button>
@@ -45,7 +45,7 @@
       <details><summary>Cómo se pilota</summary>
         <p><strong>Móvil.</strong> Mantén un dedo donde quieras volar. Arrastra con dos dedos para mirar y sepáralos para acercarte.</p>
         <p><strong>Ordenador.</strong> Gira con ← y → o A y D. ↑ acelera y ↓ frena. También puedes hacer clic donde quieras ir.</p>
-        <p>Toca las letras para tumbarlas. En cada ciudad, pulsa «Leer carta» para abrir tu felicitación.</p>
+        <p>Toca las letras para tumbarlas. Después de aterrizar, toca el monumento o la postal de esa ciudad para leer su mensaje.</p>
       </details>
       <button id="sun-toggle">Cielo natural</button>
       <footer><button data-song>Activar música</button><button id="flight-menu-close">Volver al vuelo</button></footer>
