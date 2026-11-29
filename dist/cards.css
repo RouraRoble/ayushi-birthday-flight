@@ -1,0 +1,22 @@
+dialog.flight-letter{--parchment:#fbefd9;--ink:#364e57;--rule:#a45545;--fine:#c5a67f;position:fixed;inset:0;padding:0;margin:auto;width:min(390px,calc(100vw - 28px));max-height:calc(100dvh - 24px);border:0;border-radius:3px;background:#faf1df;color:var(--ink);box-shadow:0 22px 80px #14122187;overflow:auto;text-align:center;font-family:Georgia,'Times New Roman',serif}
+dialog.flight-letter::backdrop{background:#26213db0;backdrop-filter:blur(5px)}
+dialog.flight-letter.night{--parchment:#203650;--ink:#fae9c8;--rule:#e7bd70;--fine:#84929a}
+dialog.flight-letter.island{--parchment:#f4ecd9;--ink:#35594e;--rule:#a15d69;--fine:#9eaa87}
+.flight-letter .letter-sheet{margin:9px;padding:clamp(14px,3vh,24px) 10px 16px;position:relative;isolation:isolate;overflow:hidden;background-color:var(--parchment);background-image:radial-gradient(#957e5d1d .65px,transparent .85px);background-size:4px 3px;color:var(--ink);border:1px solid var(--fine);outline:1px solid var(--fine);outline-offset:-5px}
+.flight-letter .letter-sheet:before,.flight-letter .letter-sheet:after{content:'✦';position:absolute;top:8px;color:var(--rule);font:12px Georgia}.flight-letter .letter-sheet:before{left:10px}.flight-letter .letter-sheet:after{right:10px}
+.flight-letter .letter-caption,.flight-letter .letter-imprint{font:bold 10px/1.4 Georgia,serif;letter-spacing:.18em;text-transform:uppercase;margin:0;color:var(--rule)}
+.flight-letter .letter-illustration{display:block;width:100%;height:auto;aspect-ratio:2;min-height:0;margin:10px auto 2px;position:static}
+.flight-letter .letter-title{font:italic 500 clamp(29px,7.4vw,41px)/1.05 Georgia,'Times New Roman',serif;letter-spacing:-.055em;margin:2px 3px 6px;color:var(--ink)}
+.flight-letter .letter-title:focus{outline:0}
+.flight-letter .letter-subtitle{font:italic 16px/1.35 Georgia,serif;margin:4px 0 18px;color:var(--ink)}
+.flight-letter .letter-imprint{font-size:9px;letter-spacing:.2em}
+.flight-letter .letter-actions{position:static;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;margin:1px 7px 9px;padding:0;background:transparent}
+.flight-letter .letter-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:90px;padding:8px 14px;font:600 14px/1.2 'Trebuchet MS',sans-serif;border:1px solid transparent;border-radius:4px;cursor:pointer}
+.flight-letter .letter-turn{background:#3b4545;color:#fff5e2}.flight-letter .letter-close{background:transparent;color:#45494a}
+.flight-letter .inside{--ink:#334b4c;--parchment:#fff6e4;--rule:#976754;--fine:#cab79c;padding:20px clamp(20px,6vw,32px) 14px;text-align:left;background-image:repeating-linear-gradient(0deg,transparent 0 24px,#c1b5a12a 25px,transparent 26px)}
+.flight-letter .inside .letter-caption{text-align:right;margin-bottom:18px;font-size:9px}
+.flight-letter .inside .letter-title{font-size:clamp(23px,6.2vw,30px);margin:0 0 12px}
+.flight-letter .letter-message,.flight-letter .letter-signature{font:italic 16px/1.5 'Palatino Linotype',Palatino,Georgia,serif;color:var(--ink);margin:0 0 10px}
+.flight-letter .letter-signature{margin:12px 0 0;color:#885b60;font-size:15px}
+.flight-letter .letter-seal{display:block;margin:5px 0 0 auto;width:30px;height:30px;border:3px double #ae7d7a;border-radius:50%;font:italic 13px/24px Georgia;text-align:center;color:#995d63;transform:rotate(-10deg)}
+@media(max-height:480px){.flight-letter .letter-illustration{width:min(240px,75%)}.flight-letter .letter-sheet{padding-top:10px;padding-bottom:8px}.flight-letter .letter-subtitle{margin-bottom:5px}}

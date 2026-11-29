@@ -1,70 +1,84 @@
-const canvas=document.querySelector('#world');
-const go=document.querySelector('#go');
-const stages=[
- ['TARJETA DE EMBARQUE','Ayushi Kanda','Tu vuelo sale de Barcelona. En Tenerife te espera una pequeña sorpresa.','Embarcar'],
- ['ESCALA 01 · AVIACIÓN','Permiso para despegar','Ayushi, hoy tienes el mejor asiento del avión. Mira por la ventanilla: la pista entera es para ti.','Despegar'],
- ['ESCALA 02 · SEVENTH CHAKRA','Siete colores en el aire','Elige un color y piensa un deseo. Llévatelo contigo hasta el aterrizaje.','Guardar mi deseo'],
- ['DESTINO · 29 DE NOVIEMBRE','¡Feliz cumpleaños, Ayushi!','Que este año te lleve a lugares que aún no sabes que vas a querer. Y que siempre te toque ventanilla.','Volver a volar']
-];
-let stop=0,frame=0;
+const $=id=>document.getElementById(id);
+const canvas=$('world'),go=$('go'),helm=$('helm'),stick=helm.querySelector('.stick'),knob=stick.querySelector('i'),autopilot=$('auto'),radar=$('radar'),place=$('place');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const colors=[['rojo','#bd5144'],['naranja','#d77d36'],['amarillo','#d6ad35'],['verde','#47895d'],['azul','#518da8'],['índigo','#585997'],['violeta','#95669b']];
-let wishColor=null;
-const palette=document.querySelector('#colors');
-for(const [name,hex] of colors){
- const swatch=document.createElement('button');
- swatch.type='button';swatch.style.setProperty('--color',hex);
- swatch.setAttribute('aria-label',name);swatch.setAttribute('aria-pressed','false');swatch.title=name;
- swatch.onclick=()=>{
-  wishColor=name;
-  for(const item of palette.children)item.setAttribute('aria-pressed',String(item===swatch));
-  document.querySelector('#copy').textContent='Tu deseo viaja en el globo '+name+'. ¡Hasta la última escala!';
- };
- palette.append(swatch);
-}
-function showTicket(){
- if(stop===0){wishColor=null;for(const item of palette.children)item.setAttribute('aria-pressed','false')}
- palette.hidden=stop!==2;
- const [label,title,copy,action]=stages[stop];
- document.querySelector('#tag').textContent=label;
- document.querySelector('#title').textContent=title;
- document.querySelector('#copy').textContent=stop===3 && wishColor?'Que se cumpla ese deseo que subió al cielo en tu globo '+wishColor+'. Y que siempre te toque ventanilla.':copy;
- go.textContent=action+'  ✈';go.disabled=false;
- document.querySelectorAll('.route i').forEach((dot,i)=>dot.classList.toggle('on',i<=stop));
- document.querySelector('.route').setAttribute('aria-label','Parada '+(stop+1)+' de 4');
-}
-function celebrate(){
- if(reduced.matches)return;
- for(let i=0;i<54;i++){
-  const piece=document.createElement('i');piece.className='confetti';
-  piece.style.cssText='left:'+Math.random()*100+'%;width:8px;height:14px;background:'+['#e96442','#efb845','#409480','#de848b','#9668a6'][i%5]+';animation-delay:'+Math.random()*.8+'s;--drift:'+(Math.random()*140-70)+'px';
-  document.body.append(piece);piece.addEventListener('animationend',()=>piece.remove(),{once:true});
- }
-}
-
-const pose={x:0,y:0,z:0,angle:0};
-const fields=[{x:90,y:-48,name:'Tenerife · Siete globos'},{x:165,y:36,name:'Pista de cumpleaños'}];
-const helm=document.querySelector('#helm'),stick=helm.querySelector('.stick'),knob=stick.querySelector('i');
-const autopilot=document.querySelector('#auto'),radar=document.querySelector('#radar'),place=document.querySelector('#place');
-let mode='ticket', leg=0, elapsed=0, lastTime=0, automatic=false, joystick=null, activePointer=null, lastDistance=-1;
+const cities=[{name:'Barcelona',code:'BCN',x:0,y:0},{name:'Nueva York',code:'NYC',x:26,y:-11},{name:'Tenerife',code:'TFE',x:52,y:4}];
+const questions=[
+ [
+  ['En El Prat anuncian «última llamada para la tarta». ¿En qué puerta embarca?', 'En la B de bizcocho','En la C de cemento','Por la salida de humos','El bizcocho ya tiene ventanilla.','La torre agradece la sugerencia y ha escondido los extintores.'],
+  ['Tu maleta pesa una vela de más. ¿Qué propone la aerolínea?', 'Pedir un deseo y soplarla','Facturar a la cumpleañera','Planchar el aire','Equipaje aprobado por el departamento de deseos.','El mostrador acaba de pedir vacaciones.'],
+  ['Un cruasán de Barcelona pide asiento. ¿Qué forma tiene su almohada ideal?', 'Media luna','Grúa municipal','Rectángulo fiscal','Se ha quedado dormido en sus propias migas.','El cruasán ha pedido hablar con alguien de bollería.']
+ ],
+ [
+  ['Una rata neoyorquina arrastra una porción de pizza. ¿Qué está haciendo?', 'Mudándose a un piso amueblado','Afinando el metro','Renovando el pasaporte','Treinta centímetros cuadrados, mozzarella incluida.','La rata niega los hechos y se come la prueba.'],
+  ['La Estatua de la Libertad viene a tu fiesta. ¿Qué trae para encender las velas?', 'Su antorcha de toda la vida','Una tostadora con enchufe europeo','Un taxi amarillo','La tarta se ve desde Brooklyn.','Libertad lleva horas con un brazo en alto. Hay una pista ahí.'],
+  ['Un taxi de Manhattan lleva una corona de cumpleaños. ¿Qué pone en el taxímetro?', 'Una vuelta más al sol','Dos kilos de brócoli','Error: conductor convertido en bagel','Carrera pagada en confeti.','El bagel se ofrece a llevarte, pero solo sabe rodar.']
+ ],
+ [
+  ['El Teide quiere soplar las velas. ¿Qué le pide protección civil?', 'Un soplido suavecito','Modo lava extra','Que estornude hacia la mesa','Todo en orden. La cobertura de chocolate sigue en su sitio.','Se ha elevado el nivel de alerta del merengue.'],
+  ['Un plátano de Canarias llega con esmoquin. ¿Qué celebra?', 'Tu cumpleaños, naturalmente','Su oposición a pepino','El día del grapado','Ha venido de gala y con toda su piña.','El plátano te mira muy serio. Se ha puesto pajarita por ti.'],
+  ['En Tenerife una estrella cae justo sobre la tarta. ¿Qué haces primero?', 'Pedir un deseo','Llamar al seguro del mantel','Cobrarle el cubierto','El universo acaba de guardar tu deseo.','La estrella solo acepta reclamaciones en años luz.']
+ ]
+];
+const pose={x:0,y:0,z:0,angle:0,stars:[]};
 const keys=new Set();
-const selector=document.querySelector('#destinations');
-const regions={
- España:[['Barcelona · BCN',0,0],['Tenerife · Siete globos',90,-48],['Valencia',40,-20],['Madrid',65,12],['Málaga',75,44],['Ibiza',20,-50],['Bilbao',40,40]],
- 'Estados Unidos':[['Nueva York',-90,20],['Texas',-145,70],['Las Vegas',-170,15],['Yellowstone',-155,-45],['Virginia',-85,55],['Virginia Occidental',-102,70]],
- 'Otros destinos':[['Canadá',-95,-80],['India',180,-70],['Suiza',50,-95]]
-};
-const ports=new Map();
-const mainRoute=new Option('Ruta de cumpleaños','route');selector.add(mainRoute);
-for(const [region,places] of Object.entries(regions)){
- const group=document.createElement('optgroup');group.label=region;
- for(const [name,x,y] of places){
-  ports.set(name,{name,x,y});group.append(new Option(name,name));
- }
- selector.append(group);
+let city=0,mode='gift',elapsed=0,lastTime=0,frame=0,automatic=false,joystick=null,activePointer=null,wish='',starTotal=0;
+let earned=[];
+try{const saved=JSON.parse(localStorage.getItem('ayushi-postales-v1'));if(Array.isArray(saved))earned=[0,1,2].filter(i=>saved.includes(i))}catch{}
+const choose=a=>a[Math.floor(Math.random()*a.length)];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function cardText(label,title,copy,action){
+ $('tag').textContent=label;$('title').textContent=title;$('copy').textContent=copy;go.textContent=action||'';go.hidden=!action;
+ $('feedback').textContent='';$('answers').hidden=true;$('colors').hidden=true;
+ document.querySelectorAll('.route i').forEach((dot,i)=>dot.classList.toggle('on',i<=city));
+ document.querySelector('.route').setAttribute('aria-label','Escala '+(city+1)+' de 3');
 }
-let detour=null;
-selector.onchange=()=>{detour=ports.get(selector.value)||null;lastDistance=-1;setAuto(true)};
+function setMode(value){
+ mode=value;elapsed=0;
+ const flying=['takeoff','cruise','landing'].includes(mode);
+ document.body.classList.toggle('cruising',flying);
+ document.querySelector('.ticket').hidden=flying;
+ helm.hidden=radar.hidden=$('score').hidden=mode!=='cruise';
+ if(mode!=='cruise'){keys.clear();releaseStick()}
+}
+function showGift(){
+ setMode('gift');place.textContent='BARCELONA · EL PRAT';
+ cardText('29 NOV · UN REGALO PARA TI','¡Feliz cumpleaños, Ayushi!','He escondido tres cartas para ti entre Barcelona, Nueva York y Tenerife. La primera ya tiene tu nombre.','Abrir mi regalo');
+}
+function quiz(){
+ setMode('quiz');const q=choose(questions[city]);
+ cardText(cities[city].name+' · CONTROL DE CUMPLEAÑOS','Una pregunta de aduana…',q[0]);
+ const answers=$('answers');answers.replaceChildren();answers.hidden=false;
+ for(const index of shuffle([1,2,3])){
+  const btn=document.createElement('button');btn.textContent=q[index];answers.append(btn);
+  btn.onclick=()=>{
+   if(mode!=='quiz')return;
+   if(index!==1){btn.disabled=true;$('feedback').textContent=q[5]+' Prueba otra respuesta.';return}
+   if(!earned.includes(city)){earned.push(city);try{localStorage.setItem('ayushi-postales-v1',JSON.stringify(earned))}catch{}}
+   setMode('reward');cardText('CORREO PARA AYUSHI · '+cities[city].code,'¡Tienes una carta!',q[4],'Abrir el sobre');go.focus();
+  };
+ }
+ answers.firstElementChild.focus({preventScroll:true});
+}
+function ticket(){
+ setMode('ticket');
+ if(city===2){
+  cardText('TENERIFE · 29 DE NOVIEMBRE','Pide un deseo, Ayushi','Elige el color de tu globo antes de soplar las velas.','Soplar las velas');$('colors').hidden=false;return
+ }
+ const next=cities[city+1];
+ cardText('TARJETA DE EMBARQUE · UNITED',cities[city].code+'  ✈  '+next.code,'Rumbo a '+next.name+'. Arrastra el círculo hacia donde quieras ir. Al soltarlo seguirás recto. Pasa por las tres estrellas.','Despegar');
+}
+const shades=[['rojo','#bf4b46'],['naranja','#d47a37'],['amarillo','#d8ae37'],['verde','#518c68'],['azul','#5486a3'],['índigo','#65649d'],['violeta','#9d72a0']];
+for(const [name,hex] of shades){
+ const b=document.createElement('button');b.style.setProperty('--color',hex);b.setAttribute('aria-label',name);b.setAttribute('aria-pressed','false');
+ b.onclick=()=>{wish=name;for(const item of $('colors').children)item.setAttribute('aria-pressed',String(item===b));$('copy').textContent='Tu deseo viaja en el globo '+name+'.'};$('colors').append(b);
+}
+$('album').onclick=()=>{
+ const list=$('savedCards');list.replaceChildren();$('albumIntro').textContent=earned.length?'Tus cartas, por orden de llegada.':'La primera carta te espera en la aduana de Barcelona.';
+ for(const i of [...earned].sort()){const b=document.createElement('button');b.textContent=cities[i].name;b.onclick=()=>window.openFlightCard(i,()=>b.focus());list.append(b)}
+ $('collection').showModal();
+};
+$('closeAlbum').onclick=()=>$('collection').close();
+function setAuto(on){automatic=on;autopilot.setAttribute('aria-pressed',String(on));autopilot.textContent=on?'Tomar los mandos':'Piloto automático'}
 const radio=document.querySelector('#radio'),music=document.querySelector('#music');
 radio.onclick=()=>{
  music.hidden=!music.hidden;radio.setAttribute('aria-expanded',String(!music.hidden));
@@ -77,18 +91,6 @@ radio.onclick=()=>{
   host.append(embed);
  }
 };
-function setAuto(on){
- automatic=on;autopilot.setAttribute('aria-pressed',String(on));
- autopilot.textContent=on?'Tomar los mandos':'Piloto automático';
-}
-function setMode(value){
- mode=value;elapsed=0;lastDistance=-1;
- const cruise=mode==='cruise';
- document.body.classList.toggle('cruising',cruise);
- helm.hidden=!cruise;radar.hidden=!cruise;
- document.querySelector('.ticket').hidden=cruise;
- if(!cruise){keys.clear();releaseStick()}
-}
 function releaseStick(){joystick=null;activePointer=null;knob.style.transform='translate(0,0)'}
 function stickMove(e){
  const b=stick.getBoundingClientRect(),x=e.clientX-b.left-b.width/2,y=e.clientY-b.top-b.height/2;
@@ -102,22 +104,9 @@ stick.onpointermove=e=>{if(e.pointerId===activePointer)stickMove(e)};
 stick.onlostpointercapture=releaseStick;
 window.addEventListener('blur',()=>{keys.clear();releaseStick()});
 const supported=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','a','d','w','s'];
-window.addEventListener('keydown',e=>{if(mode==='cruise'&&e.target!==selector&&supported.includes(e.key)){e.preventDefault();keys.add(e.key);setAuto(false)}});
+window.addEventListener('keydown',e=>{if(mode==='cruise'&&supported.includes(e.key)){e.preventDefault();keys.add(e.key);setAuto(false)}});
 window.addEventListener('keyup',e=>keys.delete(e.key));
 autopilot.onclick=()=>setAuto(!automatic);
-function beginCruise(){
- setMode('cruise');setAuto(false);stick.focus({preventScroll:true});
-}
-function advance(){
- if(mode!=='ticket')return;
- if(stop===0){stop=1;showTicket();return}
- if(stop===3){
-  Object.assign(pose,{x:0,y:0,z:0,angle:0});leg=0;stop=0;
-  place.textContent='BARCELONA · BCN';showTicket();return;
- }
- leg=stop===1?0:1;detour=null;selector.value='route';mainRoute.textContent=fields[leg].name+' · Ruta';setMode('takeoff');
- go.disabled=true;go.textContent='Despegando…';place.textContent='DESPEGUE';
-}
 function chart(target){
  const c=radar.getContext('2d'),w=radar.width,h=radar.height;
  c.clearRect(0,0,w,h);
@@ -133,15 +122,30 @@ function chart(target){
  c.save();c.translate(w/2,h/2);c.rotate(Math.atan2(.4*(Math.cos(pose.angle)+Math.sin(pose.angle)),.88*(Math.cos(pose.angle)-Math.sin(pose.angle))));
  c.fillStyle='#fff6e9';c.beginPath();c.moveTo(9,0);c.lineTo(-6,-5);c.lineTo(-3,0);c.lineTo(-6,5);c.fill();c.restore();
 }
-function update(dt){
+function celebrate(){
+ if(reduced.matches)return;
+ for(let i=0;i<54;i++){
+  const piece=document.createElement('i');piece.className='confetti';
+  piece.style.cssText='left:'+Math.random()*100+'%;width:8px;height:14px;background:'+['#e96442','#efb845','#409480','#de848b','#9668a6'][i%5]+';animation-delay:'+Math.random()*.8+'s;--drift:'+(Math.random()*140-70)+'px';
+  document.body.append(piece);piece.addEventListener('animationend',()=>piece.remove(),{once:true});
+ }
+}
+
+
+function startLeg(){
+ const from=cities[city],to=cities[city+1],dx=to.x-from.x,dy=to.y-from.y;
+ pose.angle=Math.atan2(dy,dx);Object.assign(pose,{x:from.x,y:from.y,z:0});
+ pose.stars=[.29,.55,.79].map((f,i)=>({x:from.x+dx*f+(i===1?-.8:0),y:from.y+dy*f+(i===1?1.4:0),taken:false}));
+ setAuto(false);setMode('takeoff');place.textContent='Despegando de '+from.name;
+}
+function step(dt){
+ if(document.querySelector('dialog[open]'))return;
  elapsed+=dt;
  if(mode==='takeoff'){
-  const duration=reduced.matches ? 0.5 : 3.6;
-  pose.x+=Math.cos(pose.angle)*dt*4;pose.y+=Math.sin(pose.angle)*dt*4;
-  pose.z=2.6*Math.min(1,elapsed/duration);
-  if(elapsed>=duration)beginCruise();
+  pose.x+=Math.cos(pose.angle)*dt*2;pose.y+=Math.sin(pose.angle)*dt*2;
+  pose.z=2.6*Math.min(1,elapsed/1.7);if(elapsed>=1.7){setMode('cruise');stick.focus({preventScroll:true})}
  }else if(mode==='cruise'){
-  const dest=detour||fields[leg],dx=dest.x-pose.x,dy=dest.y-pose.y;
+  const next=cities[city+1],dx=next.x-pose.x,dy=next.y-pose.y;
   const held=(a,b)=>Number(keys.has(a)||keys.has(b));
   const sx=held('ArrowRight','d')-held('ArrowLeft','a'),sy=held('ArrowDown','s')-held('ArrowUp','w');
   const input=joystick||(sx||sy?[sx,sy]:null);
@@ -149,31 +153,31 @@ function update(dt){
   if(input)heading=Math.atan2(input[1]/.4-input[0]/.88,input[1]/.4+input[0]/.88);
   else if(automatic)heading=Math.atan2(dy,dx);
   const delta=Math.atan2(Math.sin(heading-pose.angle),Math.cos(heading-pose.angle));
-  pose.angle+=Math.max(-2.8*dt,Math.min(2.8*dt,delta));
-  pose.x+=Math.cos(pose.angle)*dt*6;pose.y+=Math.sin(pose.angle)*dt*6;
-  const distance=Math.round(Math.hypot(dx,dy));
-  if(distance!==lastDistance){place.textContent=dest.name+' · '+(distance*10).toLocaleString('es-ES')+' m';lastDistance=distance}
-  chart(dest);
-  if(distance<=3 && detour && (dest.x!==fields[leg].x || dest.y!==fields[leg].y)){setMode('visit');document.body.classList.add('cruising');place.textContent='Sobrevolando '+dest.name;document.querySelector('.ticket').hidden=true;return}
-  if(distance<=3){setMode('landing');place.textContent=dest.name;go.disabled=true;go.textContent='Aterrizando…'}
- }else if(mode==='visit'){
-  pose.angle+=dt*.65;pose.x+=Math.cos(pose.angle)*dt*1.4;pose.y+=Math.sin(pose.angle)*dt*1.4;
-  if(elapsed>=4){detour=null;selector.value='route';beginCruise();setAuto(true)}
+  pose.angle+=Math.max(-3.7*dt,Math.min(3.7*dt,delta));
+  pose.x+=Math.cos(pose.angle)*dt*3.6;pose.y+=Math.sin(pose.angle)*dt*3.6;
+  for(const star of pose.stars){if(!star.taken&&Math.hypot(star.x-pose.x,star.y-pose.y)<1.6){star.taken=true;starTotal++;$('score').animate([{transform:'scale(1.13)'},{transform:'scale(1)'}],{duration:220})}}
+  const n=pose.stars.filter(s=>s.taken).length;
+  $('score').textContent='★'.repeat(n)+'☆'.repeat(3-n);$('score').setAttribute('aria-label',n+' de 3 estrellas');
+  place.textContent=next.name+' · '+Math.round(Math.hypot(dx,dy)*10)+' m';chart(next);
+  if(Math.hypot(dx,dy)<1.5){setMode('landing');place.textContent='Llegada · '+next.name}
  }else if(mode==='landing'){
-  const duration=reduced.matches ? 0.4 : 2.4;
-  pose.z=2.6*Math.max(0,1-elapsed/duration);
-  if(elapsed>=duration){setMode('ticket');stop=leg+2;showTicket();go.focus({preventScroll:true});if(stop===3)celebrate()}
+  pose.z=2.6*Math.max(0,1-elapsed/1.4);
+  if(elapsed>=1.4){city++;pose.x=cities[city].x;pose.y=cities[city].y;pose.stars=[];quiz()}
  }
 }
+go.onclick=()=>{
+ if(mode==='gift')quiz();
+ else if(mode==='reward')window.openFlightCard(city,ticket);
+ else if(mode==='ticket'&&city<2)startLeg();
+ else if(mode==='ticket'){
+  setMode('final');cardText('CORREO ENTREGADO · '+starTotal+' / 6 ESTRELLAS','¡Feliz cumpleaños, Ayushi!',(wish?'Que se cumpla el deseo de tu globo '+wish+'. ':'')+'Hoy el asiento de ventanilla es tuyo. Y mañana, el mundo entero.','Volver a viajar');celebrate();
+ }else if(mode==='final'){
+  city=0;starTotal=0;wish='';for(const item of $('colors').children)item.setAttribute('aria-pressed','false');Object.assign(pose,{x:0,y:0,z:0,angle:0,stars:[]});showGift();
+ }
+};
 function draw(now){
- update(lastTime?Math.min(.09,(now-lastTime)/1000):0);
- window.drawWorld(canvas,0,reduced.matches?0:now,pose);
- lastTime=now;frame=requestAnimationFrame(draw);
+ step(lastTime?Math.min(.09,(now-lastTime)/1000):0);
+ window.drawWorld(canvas,0,reduced.matches?0:now,pose);lastTime=now;frame=requestAnimationFrame(draw)
 }
-go.addEventListener('click',advance);
 document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frame);lastTime=0;keys.clear();releaseStick();if(!document.hidden)frame=requestAnimationFrame(draw)});
-stages[1][2]='Despegamos de Barcelona. En el aire, arrastra el mando o usa las flechas. Elige una escala o sigue hasta Tenerife.';
-showTicket();frame=requestAnimationFrame(draw);
-
-
-
+showGift();frame=requestAnimationFrame(draw);
