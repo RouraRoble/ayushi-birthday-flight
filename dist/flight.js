@@ -33,28 +33,38 @@ function cardText(label,title,copy,action){
  document.querySelector('.route').setAttribute('aria-label','Escala '+(city+1)+' de 3');
 }
 function setMode(value){
- mode=value;elapsed=0;
+ mode=value;elapsed=0;document.body.dataset.flightMode=value;
  const flying=['takeoff','cruise','landing'].includes(mode);
  document.body.classList.toggle('cruising',flying);
  document.querySelector('.ticket').hidden=flying;
  helm.hidden=radar.hidden=$('score').hidden=mode!=='cruise';
  if(mode!=='cruise'){keys.clear();releaseStick()}
 }
+function rememberCard(){
+ if(earned.includes(city))return;
+ earned.push(city);
+ try{localStorage.setItem('ayushi-postales-v1',JSON.stringify(earned))}catch{}
+}
 function showGift(){
  setMode('gift');place.textContent='BARCELONA · EL PRAT';
- cardText('29 NOV · UN REGALO PARA TI','¡Feliz cumpleaños, Ayushi!','He escondido tres cartas para ti entre Barcelona, Nueva York y Tenerife. La primera ya tiene tu nombre.','Abrir mi regalo');
+ cardText('CORREO AÉREO · 29 NOV','¡Feliz cumpleaños, Ayushi!','Esta primera carta es para ti. Las otras dos han salido volando: sigue su rastro de estrellas hasta Nueva York y Tenerife.','Leer mi primera carta');
 }
 function quiz(){
- setMode('quiz');const q=choose(questions[city]);
- cardText(cities[city].name+' · CONTROL DE CUMPLEAÑOS','Una pregunta de aduana…',q[0]);
+ setMode('quiz');
+ const clue=choose(questions[city]);
+ const q=city===1?choose([
+  ['La Estatua de la Libertad ha perdido lo que lleva en alto. ¿Qué sello completa la postal?', '🔥 Una antorcha','🍦 Un helado','🪥 Un cepillo','¡Sello correcto! Manhattan vuelve a tener luz.','Con eso en la mano, Libertad tendría otro trabajo.'],
+  ['La rata de Manhattan se muda con su merienda. ¿Qué sello le falta a su postal?', '🍕 Una pizza','🗽 Una estatua','🎹 Un piano','La rata firma el acuse de recibo con una miga.','La rata ha mirado su merienda y ha pedido otra opción.']
+ ]):clue;
+ cardText(cities[city].name+' · POSTAL '+(city+1)+' DE 3',city===1?'Elige el sello que falta':'Acierta para abrir tu carta',q[0]);
  const answers=$('answers');answers.replaceChildren();answers.hidden=false;
  for(const index of shuffle([1,2,3])){
   const btn=document.createElement('button');btn.textContent=q[index];answers.append(btn);
   btn.onclick=()=>{
    if(mode!=='quiz')return;
-   if(index!==1){btn.disabled=true;$('feedback').textContent=q[5]+' Prueba otra respuesta.';return}
-   if(!earned.includes(city)){earned.push(city);try{localStorage.setItem('ayushi-postales-v1',JSON.stringify(earned))}catch{}}
-   setMode('reward');cardText('CORREO PARA AYUSHI · '+cities[city].code,'¡Tienes una carta!',q[4],'Abrir el sobre');go.focus();
+   if(index!==1){btn.disabled=true;$('feedback').textContent=q[5]+' Elige otra.';return}
+   rememberCard();setMode('reward');
+   cardText('SELLO ACEPTADO · '+cities[city].code,'Esta carta es tuya',q[4],'Leer mi carta');go.focus();
   };
  }
  answers.firstElementChild.focus({preventScroll:true});
@@ -65,7 +75,7 @@ function ticket(){
   cardText('TENERIFE · 29 DE NOVIEMBRE','Pide un deseo, Ayushi','Elige el color de tu globo antes de soplar las velas.','Soplar las velas');$('colors').hidden=false;return
  }
  const next=cities[city+1];
- cardText('TARJETA DE EMBARQUE · UNITED',cities[city].code+'  ✈  '+next.code,'Rumbo a '+next.name+'. Arrastra el círculo hacia donde quieras ir. Al soltarlo seguirás recto. Pasa por las tres estrellas.','Despegar');
+ cardText('TARJETA DE EMBARQUE · UNITED',cities[city].code+'  ✈  '+next.code,'Sigue las estrellas hasta '+next.name+'. Puedes tomar el mando en cualquier momento. La torre se encarga del aterrizaje.','Despegar');
 }
 const shades=[['rojo','#bf4b46'],['naranja','#d47a37'],['amarillo','#d8ae37'],['verde','#518c68'],['azul','#5486a3'],['índigo','#65649d'],['violeta','#9d72a0']];
 for(const [name,hex] of shades){
@@ -73,7 +83,7 @@ for(const [name,hex] of shades){
  b.onclick=()=>{wish=name;for(const item of $('colors').children)item.setAttribute('aria-pressed',String(item===b));$('copy').textContent='Tu deseo viaja en el globo '+name+'.'};$('colors').append(b);
 }
 $('album').onclick=()=>{
- const list=$('savedCards');list.replaceChildren();$('albumIntro').textContent=earned.length?'Tus cartas, por orden de llegada.':'La primera carta te espera en la aduana de Barcelona.';
+ const list=$('savedCards');list.replaceChildren();$('albumIntro').textContent=earned.length?'Tus cartas, por orden de llegada.':'Tu primera carta te espera en Barcelona. Toca «Leer mi primera carta» para guardarla.';
  for(const i of [...earned].sort()){const b=document.createElement('button');b.textContent=cities[i].name;b.onclick=()=>window.openFlightCard(i,()=>b.focus());list.append(b)}
  $('collection').showModal();
 };
@@ -110,14 +120,14 @@ autopilot.onclick=()=>setAuto(!automatic);
 function chart(target){
  const c=radar.getContext('2d'),w=radar.width,h=radar.height;
  c.clearRect(0,0,w,h);
- const scale=Math.min(.95,87/Math.max(55,Math.abs(target.x-pose.x),Math.abs(target.y-pose.y)*1.7));
+ const scale=3.4;
  c.strokeStyle='#ffffff22';c.lineWidth=1;
  for(let i=-120;i<130;i+=20){c.beginPath();c.moveTo(w/2+i,0);c.lineTo(w/2+i,h);c.stroke();c.beginPath();c.moveTo(0,h/2+i);c.lineTo(w,h/2+i);c.stroke()}
  const project=(x,y)=>[(x-y)*.88,(x+y)*.4];
  const [dx,dy]=project(target.x-pose.x,target.y-pose.y);
  const factor=Math.min(scale,92/(Math.abs(dx)||1),57/(Math.abs(dy)||1));
  const tx=w/2+dx*factor,ty=h/2+dy*factor;
- c.strokeStyle='#ffccaf';c.setLineDash([4,5]);c.beginPath();c.moveTo(w/2,h/2);c.lineTo(tx,ty);c.stroke();c.setLineDash([]);
+ c.strokeStyle='#ffccaf';c.setLineDash([4,5]);c.beginPath();c.moveTo(w/2,h/2);for(const star of pose.stars){if(star.taken)continue;const [sx,sy]=project(star.x-pose.x,star.y-pose.y);c.lineTo(w/2+sx*factor,h/2+sy*factor)}c.lineTo(tx,ty);c.stroke();c.setLineDash([]);
  c.beginPath();c.arc(tx,ty,6,0,2*Math.PI);c.stroke();
  c.save();c.translate(w/2,h/2);c.rotate(Math.atan2(.4*(Math.cos(pose.angle)+Math.sin(pose.angle)),.88*(Math.cos(pose.angle)-Math.sin(pose.angle))));
  c.fillStyle='#fff6e9';c.beginPath();c.moveTo(9,0);c.lineTo(-6,-5);c.lineTo(-3,0);c.lineTo(-6,5);c.fill();c.restore();
@@ -132,45 +142,76 @@ function celebrate(){
 }
 
 
-function startLeg(){
+const starCount=18;
+let recovering=false, approach=null;
+function routePoint(f){
  const from=cities[city],to=cities[city+1],dx=to.x-from.x,dy=to.y-from.y;
- pose.angle=Math.atan2(dy,dx);Object.assign(pose,{x:from.x,y:from.y,z:0});
- pose.stars=[.29,.55,.79].map((f,i)=>({x:from.x+dx*f+(i===1?-.8:0),y:from.y+dy*f+(i===1?1.4:0),taken:false}));
- setAuto(false);setMode('takeoff');place.textContent='Despegando de '+from.name;
+ const bend=Math.sin(Math.PI*f)*(city===0?2.5:-3)/Math.hypot(dx,dy);
+ return {x:from.x+dx*f-dy*bend,y:from.y+dy*f+dx*bend};
+}
+function routeFraction(){
+ const from=cities[city],to=cities[city+1],dx=to.x-from.x,dy=to.y-from.y;
+ return Math.max(0,Math.min(1,((pose.x-from.x)*dx+(pose.y-from.y)*dy)/(dx*dx+dy*dy)));
+}
+function startLeg(){
+ const from=cities[city],first=routePoint(.1);
+ Object.assign(pose,{x:from.x,y:from.y,z:0,angle:Math.atan2(first.y-from.y,first.x-from.x)});
+ pose.stars=Array.from({length:starCount},(_,i)=>({...routePoint(.074+.82*i/(starCount-1)),taken:false,flash:0}));
+ recovering=false;setAuto(true);setMode('takeoff');place.textContent='Despegando de '+from.name;
 }
 function step(dt){
  if(document.querySelector('dialog[open]'))return;
  elapsed+=dt;
  if(mode==='takeoff'){
-  pose.x+=Math.cos(pose.angle)*dt*2;pose.y+=Math.sin(pose.angle)*dt*2;
+  pose.x+=Math.cos(pose.angle)*dt*1.1;pose.y+=Math.sin(pose.angle)*dt*1.1;
   pose.z=2.6*Math.min(1,elapsed/1.7);if(elapsed>=1.7){setMode('cruise');stick.focus({preventScroll:true})}
  }else if(mode==='cruise'){
   const next=cities[city+1],dx=next.x-pose.x,dy=next.y-pose.y;
   const held=(a,b)=>Number(keys.has(a)||keys.has(b));
   const sx=held('ArrowRight','d')-held('ArrowLeft','a'),sy=held('ArrowDown','s')-held('ArrowUp','w');
   const input=joystick||(sx||sy?[sx,sy]:null);
+  const f=routeFraction(),center=routePoint(f);
+  const offset=Math.hypot(center.x-pose.x,center.y-pose.y);
+  if(offset>6)recovering=true;
+  if(recovering&&offset<2.5){recovering=false;setAuto(true)}
+  const target=routePoint(Math.min(1,f+.10));
   let heading=pose.angle;
-  if(input)heading=Math.atan2(input[1]/.4-input[0]/.88,input[1]/.4+input[0]/.88);
-  else if(automatic)heading=Math.atan2(dy,dx);
+  if(recovering)heading=Math.atan2(target.y-pose.y,target.x-pose.x);
+  else if(input)heading=Math.atan2(input[1]/.4-input[0]/.88,input[1]/.4+input[0]/.88);
+  else if(automatic)heading=Math.atan2(target.y-pose.y,target.x-pose.x);
   const delta=Math.atan2(Math.sin(heading-pose.angle),Math.cos(heading-pose.angle));
   pose.angle+=Math.max(-3.7*dt,Math.min(3.7*dt,delta));
   pose.x+=Math.cos(pose.angle)*dt*3.6;pose.y+=Math.sin(pose.angle)*dt*3.6;
-  for(const star of pose.stars){if(!star.taken&&Math.hypot(star.x-pose.x,star.y-pose.y)<1.6){star.taken=true;starTotal++;$('score').animate([{transform:'scale(1.13)'},{transform:'scale(1)'}],{duration:220})}}
+  for(const star of pose.stars){
+   star.flash=Math.max(0,star.flash-dt);
+   if(!star.taken && Math.hypot(star.x-pose.x,star.y-pose.y)<1.1){
+    star.taken=true;star.flash=.65;starTotal++;
+    if(!reduced.matches)$('score').animate([{transform:'scale(1.13)'},{transform:'scale(1)'}],{duration:220});
+   }
+  }
   const n=pose.stars.filter(s=>s.taken).length;
-  $('score').textContent='★'.repeat(n)+'☆'.repeat(3-n);$('score').setAttribute('aria-label',n+' de 3 estrellas');
-  place.textContent=next.name+' · '+Math.round(Math.hypot(dx,dy)*10)+' m';chart(next);
-  if(Math.hypot(dx,dy)<1.5){setMode('landing');place.textContent='Llegada · '+next.name}
+  $('score').textContent='★ '+n+' / '+starCount;
+  $('score').setAttribute('aria-label',n+' de '+starCount+' estrellas');
+  place.textContent=recovering?'La torre te guía de vuelta':next.name+' · '+Math.round(Math.hypot(dx,dy)*10)+' m';
+  chart(next);
+  if(Math.hypot(dx,dy)<2.2){
+   approach={x:pose.x,y:pose.y,angle:pose.angle};setMode('landing');place.textContent='Aterrizaje automático · '+next.name;
+  }
  }else if(mode==='landing'){
-  pose.z=2.6*Math.max(0,1-elapsed/1.4);
-  if(elapsed>=1.4){city++;pose.x=cities[city].x;pose.y=cities[city].y;pose.stars=[];quiz()}
+  const dest=cities[city+1],u=Math.min(1,elapsed/2.6),ease=u*u*(3-2*u);
+  pose.x=approach.x+(dest.x-approach.x)*ease;
+  pose.y=approach.y+(dest.y-approach.y)*ease;
+  pose.angle=approach.angle+Math.atan2(Math.sin(-approach.angle),Math.cos(-approach.angle))*ease;
+  pose.z=2.6*(1-ease);
+  if(elapsed>=2.6){city++;pose.x=cities[city].x;pose.y=cities[city].y;pose.stars=[];quiz()}
  }
 }
 go.onclick=()=>{
- if(mode==='gift')quiz();
+ if(mode==='gift'){rememberCard();window.openFlightCard(city,ticket)}
  else if(mode==='reward')window.openFlightCard(city,ticket);
  else if(mode==='ticket'&&city<2)startLeg();
  else if(mode==='ticket'){
-  setMode('final');cardText('CORREO ENTREGADO · '+starTotal+' / 6 ESTRELLAS','¡Feliz cumpleaños, Ayushi!',(wish?'Que se cumpla el deseo de tu globo '+wish+'. ':'')+'Hoy el asiento de ventanilla es tuyo. Y mañana, el mundo entero.','Volver a viajar');celebrate();
+  setMode('final');cardText('CORREO ENTREGADO · '+starTotal+' / '+(starCount*2)+' ESTRELLAS','¡Feliz cumpleaños, Ayushi!',(wish?'Que se cumpla el deseo de tu globo '+wish+'. ':'')+'Hoy el asiento de ventanilla es tuyo. Y mañana, el mundo entero.','Volver a viajar');celebrate();
  }else if(mode==='final'){
   city=0;starTotal=0;wish='';for(const item of $('colors').children)item.setAttribute('aria-pressed','false');Object.assign(pose,{x:0,y:0,z:0,angle:0,stars:[]});showGift();
  }
