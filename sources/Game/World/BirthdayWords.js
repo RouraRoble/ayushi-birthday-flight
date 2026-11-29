@@ -1,0 +1,123 @@
+import * as THREE from 'three/webgpu'
+import { Font } from 'three/addons/loaders/FontLoader.js'
+import { InteractivePoints } from '../InteractivePoints.js'
+import outlines from '../../data/birthday-type.json'
+import { birthdayStops } from '../../data/airfieldPlaces.js'
+
+// Pally Bold from Folio, drawn at the depth and with the palette of its landing-area letters.
+const font = new Font(outlines)
+const facing = .57
+
+export class BirthdayWords {
+    constructor(game, runway, activate) {
+        this.game = game
+        this.activate = activate
+        const originals = game.world.areas.landing.references.items.get('letters')
+        const original = originals[0].userData.object.visual.object3D
+        const atlas = original.geometry.getAttribute('uv')
+        const geometries = new Map()
+        const glyph = letter => {
+            if(geometries.has(letter)) return geometries.get(letter)
+            const geometry = new THREE.ExtrudeGeometry(font.generateShapes(letter, 1.85), {
+                depth: .34, bevelEnabled: true, bevelSegments: 2, bevelSize: .038, bevelThickness: .038, curveSegments: 4
+            })
+            geometry.computeBoundingBox()
+            const center = geometry.boundingBox.getCenter(new THREE.Vector3())
+            const size = geometry.boundingBox.getSize(new THREE.Vector3())
+            geometry.translate(-center.x, -center.y, -center.z)
+            const uv = geometry.getAttribute('uv')
+            for(let i=0; i<uv.count; i++) uv.setXY(i, atlas.getX(0), atlas.getY(0))
+            const item = { geometry, size, baseline: center.y }
+            geometries.set(letter, item)
+            return item
+        }
+        const R = game.RAPIER, world = game.physics.world
+        const boards = runway.stops.map((stop,index) => {
+            const lane = runway.curve.getPointAt(stop.u)
+            const center = lane.clone().lerp(stop.landmarkPosition,.47)
+            center.y = Math.max(lane.y,stop.landmarkPosition.y)+.10
+            return {data:birthdayStops[index],center,angle:facing,maxWidth:7.15}
+        })
+        const nameCenter=originals[0].position.clone().lerp(originals.at(-1).position,.5)
+        nameCenter.y=.06
+        boards.push({data:{word:'AYUSHI KANDA',action:'Mover las letras de Ayushi'},center:nameCenter,angle:original.rotation.y,maxWidth:13})
+        for(const item of originals){
+            item.userData.object.visual.object3D.removeFromParent()
+            item.userData.object.physical.body.setEnabled(false)
+        }
+        this.items = boards.map(({data,center,angle,maxWidth},index) => {
+            const orientation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle)
+            const shapes = [...data.word].map(ch=>ch===' '?null:glyph(ch))
+            const width = shapes.reduce((w,shape)=>w+(shape?shape.size.x+.13:.64),-.13)
+            const scale = Math.min(1.17,maxWidth/width)
+            let cursor = -width/2
+            const letters = shapes.flatMap(shape => {
+                if(!shape){cursor+=.64;return []}
+                const {geometry,size,baseline}=shape
+                const offset = (cursor+size.x/2)*scale
+                cursor += size.x+.13
+                const home = new THREE.Vector3(offset,0,0).applyQuaternion(orientation).add(center)
+                home.y += Math.max(size.y/2,baseline)*scale
+                const mesh = new THREE.Mesh(geometry,original.material)
+                mesh.userData.wordIndex=index
+                mesh.scale.setScalar(scale); mesh.position.copy(home); mesh.quaternion.copy(orientation)
+                mesh.castShadow = mesh.receiveShadow = true
+                game.scene.add(mesh)
+                const body = world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(home.x,home.y,home.z).setRotation(orientation))
+                world.createCollider(R.ColliderDesc.cuboid(size.x*scale*.47,size.y*scale*.48,size.z*scale*.48)
+                    .setCollisionGroups(game.physics.categories.object).setFriction(.62).setRestitution(.23).setMass(.18),body)
+                return [{ mesh, body, home, orientation }]
+            })
+            const peg = center.clone(); peg.y += 2.05
+            const point = game.interactivePoints.create(peg,data.action,InteractivePoints.ALIGN_RIGHT,
+                InteractivePoints.STATE_CONCEALED,()=>activate(index))
+            point.radius = 6.7
+            point.intersect.shape.radius = 1.2
+            return { data, center, point, letters, footprint:{center,halfX:width*scale/2+.31,halfZ:.63,angle}, age: -1, brushed: false }
+        })
+        this.pickable=this.items.flatMap(word=>word.letters.map(letter=>letter.mesh))
+        game.ticker.events.on('tick',()=>this.update(game.ticker.delta),8)
+    }
+    bounce(index) {
+        const word = this.items[index]
+        if(word.age>=0) return
+        word.age=0
+        word.letters.forEach(({body},i)=>{
+            body.setBodyType(this.game.RAPIER.RigidBodyType.Dynamic,true)
+            body.setLinvel({x:Math.sin(i*2.14)*.74,y:2.8+(i%3)*.47,z:Math.cos(i*1.8)*.58},true)
+            body.setAngvel({x:Math.cos(i)*1.1,y:Math.sin(i*2)*1.3,z:Math.cos(i*2.2)*1.2},true)
+        })
+        this.game.world.confetti.pop(word.center,2.8,3.6)
+    }
+    update(dt) {
+        if(this.game.reveal.step<2) return
+        const player=this.game.player.position, R=this.game.RAPIER
+        for(const [index,word] of this.items.entries()){
+            const near=word.letters.some(({home})=>Math.abs(home.y-player.y)<3.5 && (home.x-player.x)**2+(home.z-player.z)**2<1.55**2)
+            if(near&&!word.brushed)this.activate(index,false)
+            word.brushed=near
+            if(word.age<0)continue
+            word.age+=dt
+            for(const letter of word.letters){
+                const {body,mesh,home,orientation}=letter
+                if(word.age<1.18){
+                    mesh.position.copy(body.translation());mesh.quaternion.copy(body.rotation())
+                }else{
+                    if(!letter.returnFrom){
+                        letter.returnFrom=mesh.position.clone();letter.returnRotation=mesh.quaternion.clone()
+                        body.setBodyType(R.RigidBodyType.KinematicPositionBased,true)
+                    }
+                    const f=THREE.MathUtils.smoothstep(word.age,1.18,2.05)
+                    mesh.position.lerpVectors(letter.returnFrom,home,f)
+                    mesh.quaternion.slerpQuaternions(letter.returnRotation,orientation,f)
+                    body.setNextKinematicTranslation(mesh.position);body.setNextKinematicRotation(mesh.quaternion)
+                    if(f===1){
+                        body.setTranslation(home,true);body.setRotation(orientation,true)
+                        body.setBodyType(R.RigidBodyType.Fixed,false);letter.returnFrom=null;letter.returnRotation=null
+                    }
+                }
+            }
+            if(word.age>=2.05)word.age=-1
+        }
+    }
+}

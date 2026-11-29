@@ -1,0 +1,59 @@
+@font-face{font-family:Nunito;src:url("/fonts/Nunito.ttf") format("truetype");font-weight:200 1000;font-display:swap}
+@font-face{font-family:"Amatic SC";src:url("/fonts/AmaticSC-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+[hidden]{display:none!important}
+.hangar-bar,#accessible-start,.hangar-gate,#flight-strip,.mail-panel,#tower-message{position:fixed;z-index:12;font-family:Nunito,system-ui,sans-serif}
+.hangar-bar{top:max(8px,env(safe-area-inset-top));right:max(9px,env(safe-area-inset-right));display:flex;align-items:center;gap:3px}
+.hangar-bar button,#accessible-start,#flight-strip button,.mail-panel button,.hangar-dialog button{min-height:44px;border:0;font:800 14px/1.15 Nunito,system-ui,sans-serif;cursor:pointer}
+.hangar-bar button{border-radius:22px;padding:0 12px;background:#292031ed;color:#fff3df;box-shadow:inset 0 0 0 1px #fbe9da44}
+.hangar-bar [aria-pressed=true]{background:#fff1d8;color:#37283e}
+.hangar-gate{bottom:max(20px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));display:grid;pointer-events:none;color:#fff5df;text-shadow:0 2px 5px #302237}
+.hangar-gate strong{font:700 clamp(26px,5.5vw,42px)/1 "Amatic SC",serif}.hangar-gate span{margin-top:4px;font-size:14px}
+#accessible-start{right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));background:#fff1d6;color:#322738;padding:0 17px;border-radius:24px}
+.game .menu-trigger,.game .map-trigger,.game .touch-buttons,.game .notifications{display:none!important}
+#flight-strip,.mail-panel{bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:calc(100% - max(20px,env(safe-area-inset-left) + env(safe-area-inset-right)));box-sizing:border-box}
+#flight-strip{display:flex;align-items:center;gap:4px;width:max-content;border-radius:11px;padding:4px 5px 4px 11px;background:#2c2335ed;color:#fff3df;box-shadow:0 3px 13px #24192e35}
+.flight-readout{min-width:0;display:grid;padding-right:5px;font-size:15px;line-height:1.15}
+#instruments{font-size:11px;color:#f6d8a1;font-weight:800;font-variant-numeric:tabular-nums}
+#flight-strip button{border-radius:7px;background:#4b4054;color:#fff3df;padding:0 10px;flex:none}
+#flight-strip #read-card{background:#fff0d6;color:#3f3044}
+#flight-strip #race-boost{background:#f6d8a1;color:#392c3f;touch-action:manipulation}
+#race-boost[aria-pressed=true]{box-shadow:inset 0 0 0 3px #ac7650}
+.mail-panel{width:min(399px,calc(100% - 20px));max-height:66dvh;overflow:auto;padding:12px 15px;border-radius:6px 6px 11px 11px;background:#fff1dcf7;color:#33263a;border-top:3px solid #9b6868;box-shadow:0 4px 22px #32213c44}
+#mail-tag,.mail-panel p:empty,.mail-panel h1:empty{display:none}
+#mail-tag:not(:empty){display:block;font:800 10px/1.3 Nunito;letter-spacing:.12em;color:#815554}
+.mail-panel h1{font:700 clamp(26px,4vw,34px)/1.05 "Amatic SC",serif;margin:2px 0 6px}.mail-panel h1:focus{outline:0}
+.mail-panel p{font:650 15px/1.35 Nunito,system-ui,sans-serif;margin:6px 0 9px}
+#mail-actions,#flight-menu-actions,.hangar-dialog footer{display:flex;flex-wrap:wrap;gap:5px}
+.mail-panel button,.hangar-dialog button{border-radius:7px;background:#f1dfc7;color:#413145;padding:6px 13px;border:1px solid #c3a88a}
+.mail-panel button:first-child,.hangar-dialog footer button:last-child{background:#48374e;border-color:#48374e;color:#fff2dc}
+#mail-actions button:disabled{opacity:.65;text-decoration:line-through}
+#mail-feedback{color:#743958;margin-bottom:0}
+.mail-panel[data-screen=dispatch] #mail-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mail-panel[data-screen=dispatch] button{text-align:left;padding:6px 10px}
+.mail-panel[data-screen=dispatch] button small{display:block;font-size:11px;font-weight:650;margin-top:3px}
+#tower-message{top:max(61px,calc(env(safe-area-inset-top) + 53px));left:50%;transform:translateX(-50%);width:max-content;max-width:min(425px,calc(100% - 24px));box-sizing:border-box;pointer-events:none;border-left:3px solid #ebc58c;background:#34283def;color:#fff3df;border-radius:6px;padding:8px 12px;font-size:14px;line-height:1.32}
+.hangar-dialog{margin:auto;width:min(418px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;border:1px solid #bfa58e;border-radius:9px;background:#fff1dc;color:#36283b;padding:17px;font:650 15px/1.4 Nunito,sans-serif}
+.hangar-dialog::backdrop{background:#251a3090}
+.hangar-dialog h2{font:700 32px/1 "Amatic SC",serif;margin:0 0 8px}
+.hangar-dialog p{margin:5px 0 12px}
+.hangar-dialog summary{display:list-item;cursor:pointer;padding:11px 0;font-weight:800}
+.hangar-dialog footer{margin-top:12px}.hangar-dialog details{margin:6px 0}
+.hangar-bar button:focus-visible,#accessible-start:focus-visible,#flight-strip button:focus-visible,.mail-panel button:focus-visible,.hangar-dialog :focus-visible,.flight-letter button:focus-visible{outline:3px solid #e7ac49;outline-offset:2px}
+@media(min-width:760px){.mail-panel{left:max(16px,env(safe-area-inset-left));transform:none}}
+@media(max-width:440px){.hangar-gate{bottom:70px}.hangar-bar button{padding:0 10px;font-size:13px}#flight-strip button{padding:0 9px;font-size:13px}.flight-readout{font-size:14px}}
+@media(max-height:470px){.mail-panel{max-height:70dvh;padding:8px 12px}.mail-panel h1{font-size:26px}.hangar-dialog{padding:12px 16px}}
+#album-items{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#album-items button{display:grid;text-align:left;min-height:50px;border:1px solid #bfab91;border-radius:5px;background:#f5e5cf;color:#41324b;font:750 14px/1.2 Nunito,sans-serif}
+#album-items button span{color:#715645;font-size:11px;letter-spacing:.055em}
+#atlas-phrase{margin:12px 0;font-weight:800}
+#mail-album summary{cursor:pointer;padding:9px 0}
+#place-items{display:flex;flex-wrap:wrap;gap:4px}
+#place-items button{border-radius:7px;font:750 13px Nunito,sans-serif}
+.world-credit{display:block;margin-top:10px;font:600 11px Nunito,sans-serif;color:#65545f}.world-credit a{color:inherit}
+#sector-map{position:relative;isolation:isolate;width:min(100%,31dvh,272px);aspect-ratio:1;margin:8px auto 12px;border-radius:6px;background:#594c68}
+#sector-map img,#sector-map canvas,#sector-pins{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+#sector-pins button{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;padding:0;min-width:38px;min-height:38px;border:0;background:transparent;border-radius:50%;font:900 10px/1 Nunito,sans-serif;color:white;text-shadow:0 1px 1px #291e2b}
+#sector-pins button::before{content:'';position:absolute;z-index:-1;inset:10px 2px;background:#34273eea;border:1px solid #fbe3ad;border-radius:9px}
+
+#sector-pins button:disabled{opacity:1;cursor:default}
+#album-items button:disabled{cursor:default}
