@@ -20,3 +20,7 @@ dialog.flight-letter.island{--parchment:#f4ecd9;--ink:#35594e;--rule:#a15d69;--f
 .flight-letter .letter-signature{margin:12px 0 0;color:#885b60;font-size:15px}
 .flight-letter .letter-seal{display:block;margin:5px 0 0 auto;width:30px;height:30px;border:3px double #ae7d7a;border-radius:50%;font:italic 13px/24px Georgia;text-align:center;color:#995d63;transform:rotate(-10deg)}
 @media(max-height:480px){.flight-letter .letter-illustration{width:min(240px,75%)}.flight-letter .letter-sheet{padding-top:10px;padding-bottom:8px}.flight-letter .letter-subtitle{margin-bottom:5px}}
+dialog.flight-letter.london{--parchment:#f4ecd5;--ink:#374d49;--rule:#963e3e;--fine:#aeb397}
+dialog.flight-letter.bilbao{--parchment:#f2eedb;--ink:#43514f;--rule:#825461;--fine:#aab69a}
+dialog.flight-letter.agra{--parchment:#fff0d7;--ink:#6e444a;--rule:#8f5848;--fine:#c7a77d}
+@media(max-height:640px){.flight-letter .inside{padding:15px 18px 10px}.flight-letter .inside .letter-caption{margin-bottom:10px}.flight-letter .letter-message{line-height:1.4}.flight-letter .letter-actions{position:sticky;bottom:0;margin:0;padding:4px 7px 7px;background:#faf1df}}

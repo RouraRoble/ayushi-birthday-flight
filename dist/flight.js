@@ -1,7 +1,12 @@
 const $=id=>document.getElementById(id);
 const canvas=$('world'),go=$('go'),helm=$('helm'),stick=helm.querySelector('.stick'),knob=stick.querySelector('i'),autopilot=$('auto'),radar=$('radar'),place=$('place');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-const cities=[{name:'Barcelona',code:'BCN',x:0,y:0},{name:'Nueva York',code:'NYC',x:26,y:-11},{name:'Tenerife',code:'TFE',x:52,y:4}];
+const cities=[{name:'Barcelona',code:'BCN',x:0,y:0},{name:'Londres · Inglaterra',code:'LHR',x:20,y:-24},{name:'Bilbao',code:'BIO',x:5,y:-45},{name:'Agra · India',code:'AGR',x:39,y:-41},{name:'Nueva York',code:'NYC',x:26,y:-11},{name:'Tenerife',code:'TFE',x:52,y:4}];
+const finish=cities.length-1;
+const timeLimit=60;
+let flightTime=0,manualStart=false,totalPossible=0,record=null;
+const formatTime=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+try{const v=Number(localStorage.getItem('ayushi-record-six'));if(v>0)record=v}catch{}
 const questions=[
  [
   ['En El Prat anuncian «última llamada para la tarta». ¿En qué puerta embarca?', 'En la B de bizcocho','En la C de cemento','Por la salida de humos','El bizcocho ya tiene ventanilla.','La torre agradece la sugerencia y ha escondido los extintores.'],
@@ -23,16 +28,28 @@ const pose={x:0,y:0,z:0,angle:0,stars:[]};
 const keys=new Set();
 let city=0,mode='gift',elapsed=0,lastTime=0,frame=0,automatic=false,joystick=null,activePointer=null,wish='',starTotal=0;
 let earned=[];
-try{const saved=JSON.parse(localStorage.getItem('ayushi-postales-v1'));if(Array.isArray(saved))earned=[0,1,2].filter(i=>saved.includes(i))}catch{}
+try{const saved=JSON.parse(localStorage.getItem('ayushi-postales-six'));const old=JSON.parse(localStorage.getItem('ayushi-postales-v1'));earned=cities.map((_,i)=>i).filter(i=>Array.isArray(saved)?saved.includes(i):Array.isArray(old)&&old.some(k=>[0,4,5][k]===i))}catch{}
+const localQuizzes={
+ 1:[
+ ['Un corgi lleva una carta al buzón rojo de Londres. ¿Dónde la mete?', 'Por la ranura','En la barriga del autobús','En su declaración de la renta','Royal Mail le ofrece empleo. Exige dos galletas por turno.','El corgi ladea la cabeza. Ese sitio no admite sobres.'],
+ ['Big Ben acaba de dar las cinco. ¿Qué pide el sobre para acompañar el té?','Una galleta','Una rueda de autobús','Un paraguas hervido','La galleta se ofrece a viajar como equipaje de boca.','El camarero ha vuelto a mirar la carta. La de merendar.']],
+ 2:[
+ ['Puppy, el perro de flores de Bilbao, quiere ponerse guapo. ¿A quién llama?','A un jardinero','A un afinador de txapelas','A un electricista de corgis','Puppy sale con flequillo de petunias.','Puppy acaba de señalar la regadera con el hocico.'],
+ ['Un pintxo quiere viajar sin desmontarse. ¿Qué usa de cinturón?','Su palillo','Una cuerda de guitarra','Dos recibos del parking','Embarca entero. El resto del bar solicita escolta.','Una aceituna se ha bajado de la brocheta en protesta.']],
+ 3:[
+ ['En Agra un mono te cambia el sobre por un plátano. ¿Qué sello deja?','Una huella de mono','Una factura de notario','Una matrícula de taxi','El trueque ha sido justo. Según el mono.','El mono se mira las patas. Te está dando una pista.'],
+ ['El Taj Mahal sale duplicado en el estanque. ¿Qué ha pasado?','Es su reflejo','Han abierto una sucursal','Se ha pulsado copiar y pegar','Una postal con dos monumentos por el precio de uno.','Antes de llamar al arquitecto, mira el agua.']]
+};
 const choose=a=>a[Math.floor(Math.random()*a.length)];
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function cardText(label,title,copy,action){
  $('tag').textContent=label;$('title').textContent=title;$('copy').textContent=copy;go.textContent=action||'';go.hidden=!action;
  $('feedback').textContent='';$('answers').hidden=true;$('colors').hidden=true;
  document.querySelectorAll('.route i').forEach((dot,i)=>dot.classList.toggle('on',i<=city));
- document.querySelector('.route').setAttribute('aria-label','Escala '+(city+1)+' de 3');
+ document.querySelector('.route').setAttribute('aria-label','Escala '+(city+1)+' de 6');
 }
 function setMode(value){
+ $('guided').hidden=value!=='ticket'||city===finish;$('done').hidden=value!=='final';$('timer').hidden=!['takeoff','cruise','landing'].includes(value);
  mode=value;elapsed=0;document.body.dataset.flightMode=value;
  const flying=['takeoff','cruise','landing'].includes(mode);
  document.body.classList.toggle('cruising',flying);
@@ -43,20 +60,20 @@ function setMode(value){
 function rememberCard(){
  if(earned.includes(city))return;
  earned.push(city);
- try{localStorage.setItem('ayushi-postales-v1',JSON.stringify(earned))}catch{}
+ try{localStorage.setItem('ayushi-postales-six',JSON.stringify(earned))}catch{}
 }
 function showGift(){
  setMode('gift');place.textContent='BARCELONA · EL PRAT';
- cardText('CORREO AÉREO · 29 NOV','¡Feliz cumpleaños, Ayushi!','Esta primera carta es para ti. Las otras dos han salido volando: sigue su rastro de estrellas hasta Nueva York y Tenerife.','Leer mi primera carta');
+ cardText('CORREO AÉREO · 29 NOV','¡Feliz cumpleaños, Ayushi!','Una ráfaga en El Prat ha abierto la saca del correo. Tus cinco felicitaciones han salido volando. Han visto la primera en el piso de arriba de un autobús rojo de Londres.','Preparar el rescate');
 }
 function quiz(){
  setMode('quiz');
- const clue=choose(questions[city]);
- const q=city===1?choose([
+ const clue=choose(localQuizzes[city]||questions[city===4?1:2]);
+ const q=city===4?choose([
   ['La Estatua de la Libertad ha perdido lo que lleva en alto. ¿Qué sello completa la postal?', '🔥 Una antorcha','🍦 Un helado','🪥 Un cepillo','¡Sello correcto! Manhattan vuelve a tener luz.','Con eso en la mano, Libertad tendría otro trabajo.'],
   ['La rata de Manhattan se muda con su merienda. ¿Qué sello le falta a su postal?', '🍕 Una pizza','🗽 Una estatua','🎹 Un piano','La rata firma el acuse de recibo con una miga.','La rata ha mirado su merienda y ha pedido otra opción.']
  ]):clue;
- cardText(cities[city].name+' · POSTAL '+(city+1)+' DE 3',city===1?'Elige el sello que falta':'Acierta para abrir tu carta',q[0]);
+ cardText(cities[city].name+' · SOBRE '+city+' DE 5','Identifica el sello del sobre',q[0]);
  const answers=$('answers');answers.replaceChildren();answers.hidden=false;
  for(const index of shuffle([1,2,3])){
   const btn=document.createElement('button');btn.textContent=q[index];answers.append(btn);
@@ -64,18 +81,18 @@ function quiz(){
    if(mode!=='quiz')return;
    if(index!==1){btn.disabled=true;$('feedback').textContent=q[5]+' Elige otra.';return}
    rememberCard();setMode('reward');
-   cardText('SELLO ACEPTADO · '+cities[city].code,'Esta carta es tuya',q[4],'Leer mi carta');go.focus();
+   cardText('SELLO ACEPTADO · '+cities[city].code,'¡Sobre recuperado!',q[4],'Leer mi carta');go.focus();
   };
  }
  answers.firstElementChild.focus({preventScroll:true});
 }
 function ticket(){
  setMode('ticket');
- if(city===2){
+ if(city===finish){
   cardText('TENERIFE · 29 DE NOVIEMBRE','Pide un deseo, Ayushi','Elige el color de tu globo antes de soplar las velas.','Soplar las velas');$('colors').hidden=false;return
  }
  const next=cities[city+1];
- cardText('TARJETA DE EMBARQUE · UNITED',cities[city].code+'  ✈  '+next.code,'Sigue las estrellas hasta '+next.name+'. Puedes tomar el mando en cualquier momento. La torre se encarga del aterrizaje.','Despegar');
+ cardText('TARJETA DE EMBARQUE · UNITED',cities[city].code+'  ✈  '+next.code,'Sobre '+(city+1)+' de 5: '+next.name+'. Elige cómo volar. En libre, dirige el avión con el mando o las flechas y ganarás velocidad.','Despegar en modo libre');
 }
 const shades=[['rojo','#bf4b46'],['naranja','#d47a37'],['amarillo','#d8ae37'],['verde','#518c68'],['azul','#5486a3'],['índigo','#65649d'],['violeta','#9d72a0']];
 for(const [name,hex] of shades){
@@ -83,12 +100,12 @@ for(const [name,hex] of shades){
  b.onclick=()=>{wish=name;for(const item of $('colors').children)item.setAttribute('aria-pressed',String(item===b));$('copy').textContent='Tu deseo viaja en el globo '+name+'.'};$('colors').append(b);
 }
 $('album').onclick=()=>{
- const list=$('savedCards');list.replaceChildren();$('albumIntro').textContent=earned.length?'Tus cartas, por orden de llegada.':'Tu primera carta te espera en Barcelona. Toca «Leer mi primera carta» para guardarla.';
+ const list=$('savedCards');list.replaceChildren();$('albumIntro').textContent=earned.length?'Tus cartas, por orden de llegada.':'Barcelona guarda la orden de vuelo. Recupera los cinco sobres en las escalas.';
  for(const i of [...earned].sort()){const b=document.createElement('button');b.textContent=cities[i].name;b.onclick=()=>window.openFlightCard(i,()=>b.focus());list.append(b)}
  $('collection').showModal();
 };
 $('closeAlbum').onclick=()=>$('collection').close();
-function setAuto(on){automatic=on;autopilot.setAttribute('aria-pressed',String(on));autopilot.textContent=on?'Tomar los mandos':'Piloto automático'}
+function setAuto(on){automatic=on;autopilot.setAttribute('aria-pressed',String(on));autopilot.textContent=on?'Cambiar a libre':'Activar piloto automático'}
 const radio=document.querySelector('#radio'),music=document.querySelector('#music');
 radio.onclick=()=>{
  music.hidden=!music.hidden;radio.setAttribute('aria-expanded',String(!music.hidden));
@@ -142,7 +159,7 @@ function celebrate(){
 }
 
 
-const starCount=18;
+let starCount=0;
 let recovering=false, approach=null;
 function routePoint(f){
  const from=cities[city],to=cities[city+1],dx=to.x-from.x,dy=to.y-from.y;
@@ -156,12 +173,21 @@ function routeFraction(){
 function startLeg(){
  const from=cities[city],first=routePoint(.1);
  Object.assign(pose,{x:from.x,y:from.y,z:0,angle:Math.atan2(first.y-from.y,first.x-from.x)});
- pose.stars=Array.from({length:starCount},(_,i)=>({...routePoint(.074+.82*i/(starCount-1)),taken:false,flash:0}));
- recovering=false;setAuto(true);setMode('takeoff');place.textContent='Despegando de '+from.name;
+ // Place markers by travelled distance, including bends, with clearance for both airfields.
+ const points=[routePoint(0)];const lengths=[0];
+ for(let i=1;i<=80;i++){const p=routePoint(i/80),prev=points[i-1];points.push(p);lengths.push(lengths[i-1]+Math.hypot(p.x-prev.x,p.y-prev.y))}
+ const length=lengths[80];starCount=Math.max(3,Math.round((length-7)/4)+1);totalPossible+=starCount;
+ pose.stars=Array.from({length:starCount},(_,i)=>{
+  const distance=3.5+(length-7)*i/(starCount-1),j=lengths.findIndex(n=>n>=distance);
+  const t=(distance-lengths[j-1])/(lengths[j]-lengths[j-1]);
+  return {...routePoint((j-1+t)/80),taken:false,flash:0};
+ });pose.destination=cities[city+1];
+ recovering=false;setAuto(!manualStart);setMode('takeoff');place.textContent='Despegando de '+from.name;
 }
 function step(dt){
  if(document.querySelector('dialog[open]'))return;
  elapsed+=dt;
+ if(['takeoff','cruise','landing'].includes(mode)){flightTime+=dt;$('timer').textContent=formatTime(flightTime)+' / '+formatTime(timeLimit)}
  if(mode==='takeoff'){
   pose.x+=Math.cos(pose.angle)*dt*1.1;pose.y+=Math.sin(pose.angle)*dt*1.1;
   pose.z=2.6*Math.min(1,elapsed/1.7);if(elapsed>=1.7){setMode('cruise');stick.focus({preventScroll:true})}
@@ -181,7 +207,7 @@ function step(dt){
   else if(automatic)heading=Math.atan2(target.y-pose.y,target.x-pose.x);
   const delta=Math.atan2(Math.sin(heading-pose.angle),Math.cos(heading-pose.angle));
   pose.angle+=Math.max(-3.7*dt,Math.min(3.7*dt,delta));
-  pose.x+=Math.cos(pose.angle)*dt*3.6;pose.y+=Math.sin(pose.angle)*dt*3.6;
+  const speed=automatic||recovering?3.4:5.6;pose.x+=Math.cos(pose.angle)*dt*speed;pose.y+=Math.sin(pose.angle)*dt*speed;
   for(const star of pose.stars){
    star.flash=Math.max(0,star.flash-dt);
    if(!star.taken && Math.hypot(star.x-pose.x,star.y-pose.y)<1.1){
@@ -203,18 +229,28 @@ function step(dt){
   pose.y=approach.y+(dest.y-approach.y)*ease;
   pose.angle=approach.angle+Math.atan2(Math.sin(-approach.angle),Math.cos(-approach.angle))*ease;
   pose.z=2.6*(1-ease);
-  if(elapsed>=2.6){city++;pose.x=cities[city].x;pose.y=cities[city].y;pose.stars=[];quiz()}
+  if(elapsed>=2.6){city++;pose.x=cities[city].x;pose.y=cities[city].y;pose.stars=[];pose.destination=null;quiz()}
  }
 }
+$('guided').onclick=()=>{if(mode==='ticket'&&city<finish){manualStart=false;startLeg()}};
+$('done').onclick=()=>{
+ setMode('finished');cardText('EL PRAT · OBJETOS RECUPERADOS','¡Caso cerrado, Ayushi!','Cinco sobres entregados. La tarta ha solicitado escolta para el viaje de vuelta. Tus cartas siguen en el álbum.','Jugar otra vez');
+};
+function restart(){
+ city=0;starTotal=0;totalPossible=0;wish='';flightTime=0;manualStart=false;
+ for(const item of $('colors').children)item.setAttribute('aria-pressed','false');
+ Object.assign(pose,{x:0,y:0,z:0,angle:0,stars:[],destination:null});showGift();
+}
 go.onclick=()=>{
- if(mode==='gift'){rememberCard();window.openFlightCard(city,ticket)}
+ if(mode==='gift'){rememberCard();ticket()}
  else if(mode==='reward')window.openFlightCard(city,ticket);
- else if(mode==='ticket'&&city<2)startLeg();
+ else if(mode==='ticket'&&city<finish){manualStart=true;startLeg()}
  else if(mode==='ticket'){
-  setMode('final');cardText('CORREO ENTREGADO · '+starTotal+' / '+(starCount*2)+' ESTRELLAS','¡Feliz cumpleaños, Ayushi!',(wish?'Que se cumpla el deseo de tu globo '+wish+'. ':'')+'Hoy el asiento de ventanilla es tuyo. Y mañana, el mundo entero.','Volver a viajar');celebrate();
- }else if(mode==='final'){
-  city=0;starTotal=0;wish='';for(const item of $('colors').children)item.setAttribute('aria-pressed','false');Object.assign(pose,{x:0,y:0,z:0,angle:0,stars:[]});showGift();
- }
+  const won=flightTime<timeLimit;
+  const awards=1+Number(won)+Number(won&&starTotal>=Math.ceil(totalPossible*.8));
+  if(!record||flightTime<record){record=flightTime;try{localStorage.setItem('ayushi-record-six',String(record))}catch{}}
+  setMode('final');cardText('CINCO SOBRES ENTREGADOS · '+'★'.repeat(awards)+'☆'.repeat(3-awards),won?'¡Contrarreloj superada!':'¡Correo recuperado!', 'Tiempo '+formatTime(flightTime)+' · Récord '+formatTime(record)+' · Estrellas de ruta '+starTotal+'/'+totalPossible+'. '+(won?'¡Feliz cumpleaños, Ayushi!':'Vuelve a intentarlo en menos de '+formatTime(timeLimit)+' para superar el reto.')+(wish?' Tu globo '+wish+' lleva el deseo.':''),'Intentar otra vez');celebrate();
+ }else if(mode==='final'||mode==='finished')restart();
 };
 function draw(now){
  step(lastTime?Math.min(.09,(now-lastTime)/1000):0);

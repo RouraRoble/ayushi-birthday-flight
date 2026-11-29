@@ -2,28 +2,52 @@
 (() => {
   const cards = [
     {
-      city: 'Barcelona', code: 'BCN', theme: 'post',
-      caption: 'BIRTHDAY AIR MAIL', title: 'Many happy returns', subtitle: 'A birthday letter for Ayushi',
-      inside: 'Querida Ayushi,', message: [
-        'Hoy hay una ventanilla reservada a tu nombre. Dentro del sobre van un trocito de cielo de Barcelona y dos golondrinas que han insistido en venir contigo.',
-        'Una sabe el camino. La otra trae tarta. Yo, por si acaso, seguiría a la segunda.'
-      ], farewell: 'Con cariño, desde la puerta de embarque', stamp: '29 NOV · BARCELONA'
+      city:'Barcelona',code:'BCN',theme:'post',caption:'BARCELONA AIR MAIL OFFICE',
+      title:'The Great Birthday Post Run',subtitle:'Dispatch order for Captain Ayushi',
+      inside:'Capitana Ayushi,',message:[
+        'Hemos contado cinco cartas de cumpleaños, cinco sobres y exactamente cero pisapapeles. Al abrir el hangar han despegado las cinco. El único que ha seguido en su sitio es el funcionario encargado de correr detrás.',
+        'Sales de Barcelona. La primera postal se ha subido a un autobús rojo en Londres. Lleva el álbum vacío y procura volver con las cinco antes de que alguien intente facturar la tarta.'
+      ],farewell:'Tus amigos de tierra, actualmente sujetando las servilletas.',stamp:'BCN · ORDEN DE VUELO'
     },
     {
-      city: 'Nueva York', code: 'NYC', theme: 'night',
-      caption: 'THE CELESTIAL COLLECTION', title: 'Written in the stars', subtitle: 'On the occasion of your birthday',
-      inside: 'Ayushi, mira arriba.', message: [
-        'Entre dos azoteas de Nueva York hemos encontrado una constelación nueva. Si unes sus estrellas, sale un avión; si preguntas a la paloma de guardia, sale una porción de pizza.',
-        'Te deseo un año con tiempo para mirar el cielo hasta que descubras tu propia figura.'
-      ], farewell: 'Desde una azotea, bajo el mismo cielo', stamp: '29 NOV · NEW YORK'
+      city:'Londres',code:'LON',theme:'london',caption:'THE LONDON TEA POST',
+      title:'First class, with biscuits',subtitle:'A birthday dispatch from England',
+      inside:'Ayushi, pon la tetera.',message:[
+        'La primera carta apareció en el piso de arriba de un autobús londinense. Ocupaba un asiento de ventanilla y, cuando el revisor le pidió el billete, le enseñó el sello. El revisor lo dio por bueno.',
+        'Por tu cumple te deseamos el privilegio británico definitivo: que la última galleta sea siempre tuya. El conductor dice que la siguiente carta olía a pintxo. Rumbo a Bilbao.'
+      ],farewell:'Firman tus amigos. Hemos dejado una galleta de testigo.',stamp:'LONDON · CARTA 1 DE 5'
     },
     {
-      city: 'Tenerife', code: 'TFS', theme: 'island',
-      caption: 'THE ISLAND GARDEN', title: 'A wish for you', subtitle: 'With love on your birthday',
-      inside: 'Feliz cumpleaños, Ayushi.', message: [
-        'Al pie del Teide hay una flor de papel. Dentro de cada pétalo cabe un deseo pequeño: una sobremesa larga, una noticia preciosa, un billete con tu nombre.',
-        'Te dejo el último pétalo en blanco. Ese deseo es tuyo. Cierra los ojos, pídelo y sopla las velas.'
-      ], farewell: 'Todo mi cariño, hasta tu próxima vuelta al sol', stamp: '29 NOV · TENERIFE'
+      city:'Bilbao',code:'BIO',theme:'bilbao',caption:'BILBAO RIVERSIDE EDITION',
+      title:'A very good dog',subtitle:'Birthday post from the banks of the Nervión',
+      inside:'Ayushi, parte canino.',message:[
+        'Puppy vigilaba tu sobre junto al museo. Le pedimos la patita. Se ha quedado quietísimo. Después de diez minutos hemos recordado que es una escultura de flores.',
+        'Te deseamos cuadrilla para las buenas ideas y, sobre todo, para las que empiezan por «igual esto sale fatal». La siguiente pista estaba debajo del sello: un dibujo del Taj Mahal. ¡A Agra!'
+      ],farewell:'Tu cuadrilla, con un pintxo de más para el museo.',stamp:'BILBAO · CARTA 2 DE 5'
+    },
+    {
+      city:'Agra, India',code:'AGR',theme:'agra',caption:'THE AGRA REFLECTION SERIES',
+      title:'Seeing double',subtitle:'One birthday, two Taj Mahals',
+      inside:'Ayushi, nos salen dos.',message:[
+        'Hemos visto el Taj Mahal dos veces y seguíamos en el mismo sitio. Era el reflejo del estanque. Menos mal que nadie había comprado una segunda entrada.',
+        'Ojalá este año te salgan dobles las vacaciones y sencillos los formularios. Tu próximo sobre lleva una mancha de mozzarella y un billete de metro. Nueva York se está esforzando poquísimo por disimular.'
+      ],farewell:'Tus amigos, contando los sobres lejos del agua.',stamp:'AGRA · CARTA 3 DE 5'
+    },
+    {
+      city:'Nueva York',code:'NYC',theme:'night',caption:'MANHATTAN AFTER HOURS',
+      title:'Special delivery!',subtitle:'Birthday mail from the night shift',
+      inside:'Ayushi, tenemos la pizza.',message:[
+        'La rata del metro nos ha devuelto tu cuarta carta a cambio del borde de una porción. Le ofrecimos dinero. Nos miró como si fuéramos turistas. Que lo somos, pero dolió.',
+        'Que este año siempre haya alguien dispuesto a compartir la última porción contigo. En el reverso del sobre hay arena negra y pone «guardar a la sombra del Teide». La quinta está en Tenerife.'
+      ],farewell:'El turno de noche de tu pandilla, sin bordes de pizza.',stamp:'NEW YORK · CARTA 4 DE 5'
+    },
+    {
+      city:'Tenerife',code:'TFS',theme:'island',caption:'THE CANARY ISLANDS BIRTHDAY POST',
+      title:'Many happy landings!',subtitle:'Five letters and one birthday cake',
+      inside:'¡Feliz cumple, Ayushi!',message:[
+        'Aquí está la quinta. Le pusimos un plátano encima para que no volviera a salir volando. Tras una breve reunión, el plátano ha sido nombrado jefe de seguridad.',
+        'Te deseamos un año de sobremesas larguísimas, viajes con ventanilla y amigos que te guarden tarta aunque llegues tarde. Ya están las cinco. Puedes soplar: esta vez tenemos pisapapeles.'
+      ],farewell:'Tu pandilla y un plátano con contrato indefinido.',stamp:'TENERIFE · CARTA 5 DE 5'
     }
   ];
 
@@ -79,6 +103,52 @@
       ellipse(0,0,23,23,red);ellipse(0,0,19,19,red);text('BCN',0,-1,11,red);text('29 NOV',0,9,6,red);
       for(let i=-8;i<12;i+=5)line('M15 '+i+' q10 -4 19 0 t19 0',red,.8);
       ctx.restore();
+    } else if(theme==='london'){
+      const ink='#324b50',cream='#fff4d8',red='#a63d38',green='#526f62',gold='#b49458';
+      // A London postal vignette: Elizabeth Tower behind a two-decker, with a pillar box.
+      for(let i=0;i<4;i++){const y=148+i*9;line('M22 '+y+'Q91 '+(y-5)+' 155 '+y+'T287 '+y+'T398 '+y,green,.75)}
+      line('M42 148V97L45 91L48 98H72V90L76 83L80 91V100H102V93L108 83L114 94V148Z',green,1,'#b7c2a6');
+      line('M97 151V69H100V51H104L109 34L114 51H119V69H122V151Z',ink,1.5,'#d2b481');
+      line('M99 50H120L115 44L109 20L104 45Z',ink,1.2,green);line('M109 20V13',ink,1.4);
+      line('M98 73H122M98 94H122M98 98H122',ink,2);
+      for(let x=102;x<121;x+=4)line('M'+x+' 102v42',gold,1.5);
+      ellipse(110,82,9,9,ink,cream);line('M110 75v7l5 3',ink,1.2);
+      line('M169 131V74Q169 65 180 65H288Q302 65 307 80L314 112V136H169Z',ink,1.8,red);
+      line('M170 98H308M176 121H311',cream,1.5);
+      for(let i=0;i<7;i++){const x=177+i*17;line('M'+x+' 73h12v17h-12Z',ink,1,cream);if(i<6)line('M'+x+' 103h12v14h-12Z',ink,1,cream)}
+      line('M285 102h19l4 15h-23Z',ink,1,cream);line('M190 123h89v8h-89Z','',0,cream);text('ROYAL BISCUIT SERVICE',234,130,7,ink);
+      for(const x of [191,289]){ellipse(x,136,10,10,ink,ink);ellipse(x,136,4,4,cream,gold)}
+      ctx.save();ctx.translate(346,131);line('M-7 12v-30h14v30Z',ink,1,red);ellipse(0,-18,9,3,ink,red);line('M-4 -12h8',ink,2);text('ER',0,4,6,cream);ctx.restore();
+      ctx.setLineDash([2,4]);line('M46 175Q155 191 239 171T371 171',gold,1);ctx.setLineDash([]);
+    } else if(theme==='bilbao'){
+      const ink='#465a5b',steel='#bbc2bb',light='#e0e1c8',river='#85abb0',leaf='#62794c';
+      line('M23 133Q114 123 205 135T397 130L397 167Q305 188 190 166T23 165Z',river,1,'#c5d9ce');
+      for(let i=0;i<3;i++)line('M38 '+(145+i*8)+'q43 -8 83 0t86 0t71 0t87 0',river,.9);
+      line('M48 129Q55 91 103 79Q100 97 123 114Q125 78 175 51Q171 80 195 110Q209 72 258 69Q254 92 275 115L297 124Q264 145 188 135T48 129Z',ink,1.5,steel);
+      line('M103 79Q81 109 89 132M101 93Q75 107 62 125M175 51Q150 91 157 132M175 69Q146 87 133 111M195 110Q202 120 204 134M258 69Q234 93 238 132M255 87Q229 96 216 117',ink,1);
+      for(let i=0;i<5;i++)line('M'+(63+i*37)+' 122q16 -3 29 -14',light,1.7);
+      // Flower-covered terrier, with the paws planted on its stone pedestal.
+      line('M273 164h79v8h-79Z',ink,1.2,'#d2be9a');
+      const dog='M282 163Q280 149 286 136Q278 126 283 113L277 103Q273 97 278 94L291 103Q300 95 309 94L311 77L318 73L326 84L336 79L338 89L349 95L346 101L331 102L327 111Q331 124 324 139L325 162H316L313 140L307 158L299 162H292L298 137L293 137L290 162Z';
+      line(dog,ink,1.4,leaf);ctx.save();ctx.clip(new Path2D(dog));
+      const blooms=['#e1b354','#e6c8b2','#a65266','#d1878a','#708956'];
+      for(let j=0;j<16;j++)for(let i=0;i<15;i++){const x=274+i*5+(j%2)*2,y=75+j*6;ellipse(x,y,2.25,2.1,null,blooms[(i*7+j*13+i*j)%5])}
+      ctx.restore();ellipse(330,89,1.3,1.3,null,ink);line('M345 95l4 0 -3 3Z',ink,1,ink);
+    } else if(theme==='agra'){
+      const wine='#854b4f',ivory='#fff4d8',ochre='#bc8a5a',water='#84aeb1',green='#737f62';
+      ellipse(209,65,39,39,null,'#efd0a1');
+      line('M48 135H372M69 141H351',wine,1);
+      function minaret(x,y,scale){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);line('M-6 0L-4 -61H4L6 0Z',ochre,1.2,ivory);line('M-6 -34H6M-6 -53H6M-7 -62H7M-5 -65V-71Q0 -81 5 -71V-65Z',wine,1.1,ivory);ctx.restore()}
+      minaret(96,134,1.05);minaret(131,126,.82);minaret(291,126,.82);minaret(326,134,1.05);
+      line('M139 133v-41h25V82h16V72h60v10h16v10h25v41Z',ochre,1.4,ivory);
+      line('M180 72Q169 56 185 45Q199 37 210 22Q220 37 236 45Q250 56 240 72Z',wine,1.4,ivory);
+      line('M210 22V15M205 20h10M184 69q26 6 52 0M210 28Q199 46 196 63',ochre,.9);
+      line('M187 133V96Q189 87 210 78Q230 88 233 96V133Z',wine,1,ivory);
+      line('M197 133v-25q0 -12 13 -17q13 6 13 17v25Z',ochre,1,'#ad8371');
+      for(const x of [146,158,174,241,254,266])line('M'+x+' 125v-12q3 -7 6 0v12Z',ochre,.9,'#e2c7a0');
+      for(let i=0;i<5;i++){const y=140+i*8;for(const side of [-1,1]){const x=210+side*(49+i*11);ellipse(x,y-3,2.8+i*.25,5+i*.35,green,green)}}
+      line('M199 140h22l27 44h-76Z',water,1,'#c4d8cb');
+      for(let i=0;i<5;i++){const x=207-i*3.1,y=143+i*7;line('M'+x+' '+y+'q5 -2 '+(7+i*5)+' 0',water,1)}
     } else if (theme === 'night') {
       const gold='#e9c47b', pale='#f9e9c5',sky='#203650',bright='#4e7289';
       for(let i=0;i<76;i++){const x=23+((i*97)%374),y=8+((i*67)%153);ellipse(x,y,i%5===0?1.3:.65,i%5===0?1.3:.65,null,pale)}
@@ -128,16 +198,16 @@
     if(!card || document.querySelector('dialog.flight-letter'))return;
     const opener=document.activeElement;
     const dialog=element('dialog','flight-letter '+card.theme);
-    dialog.setAttribute('aria-label','Carta de cumpleaños de '+card.city+' para Ayushi');
+    dialog.setAttribute('aria-label',(index===0?'Orden de vuelo de ':'Carta de cumpleaños de ')+card.city+' para Ayushi');
     const sheet=element('article','letter-sheet');
     const caption=element('p','letter-caption',card.caption);
-    const art=element('canvas','letter-illustration');art.setAttribute('aria-hidden','true');
+    const art=element('canvas','letter-illustration');art.setAttribute('role','img');art.setAttribute('aria-label',({post:'Golondrinas sobre un sobre de correo aéreo con matasellos de Barcelona.',london:'Un autobús rojo de dos pisos junto al Big Ben y un buzón británico.',bilbao:'Puppy cubierto de flores junto al Guggenheim y la ría de Bilbao.',agra:'El Taj Mahal de Agra y su estanque, entre dos hileras de árboles.',night:'Una constelación con forma de avión sobre los rascacielos de Manhattan.',island:'El Teide, el mar y una flor de loto en primer plano.'})[card.theme]);
     const heading=element('h2','letter-title',card.title); heading.tabIndex=-1;
     const sub=element('p','letter-subtitle',card.subtitle);
     const imprint=element('p','letter-imprint',card.stamp);
     sheet.append(caption,art,heading,sub,imprint);
     const footer=element('footer','letter-actions');
-    const toggle=element('button','letter-turn','Abrir la carta');
+    const toggle=element('button','letter-turn',index===0?'Leer la orden':'Abrir la carta');
     const close=element('button','letter-close','Cerrar');
     toggle.type=close.type='button';
     footer.append(toggle,close);dialog.append(sheet,footer);document.body.append(dialog);
@@ -154,7 +224,7 @@
       }else{
         heading.textContent=card.title;sheet.replaceChildren(caption,art,heading,sub,imprint);
       }
-      toggle.textContent=inside?'Ver la cubierta':'Abrir la carta';close.textContent=inside?'Guardar y seguir':'Cerrar';
+      toggle.textContent=inside?'Ver la cubierta':index===0?'Leer la orden':'Abrir la carta';close.textContent=inside?'Guardar y seguir':'Cerrar';
       sheet.scrollTop=0; heading.focus({preventScroll:true});
     };
     close.onclick=()=>dialog.close();
