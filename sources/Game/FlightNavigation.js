@@ -40,14 +40,19 @@ export class FlightNavigation {
         const down = e => {
             if (!flight.kind || e.button !== 0 || document.querySelector('dialog[open]')) return
             const match=flight.game.world.areas.bowling.match
-            if(match.grab(e)){this.canvas.setPointerCapture(e.pointerId);return}
-            if(match.active)return
+            const ball=match.grab(e)
+            if(match.active&&!ball)return
+            if(e.pointerType!=='mouse')this.canvas.setPointerCapture(e.pointerId)
+            if(ball)return
             const p = {x:e.clientX, y:e.clientY}
             pointers.set(e.pointerId, p)
-            this.canvas.setPointerCapture(e.pointerId)
             candidate = pointers.size === 1 ? {...p, city:pick(e), threshold:e.pointerType === 'touch' ? 10 : 5} : null
         }
         const move = e => {
+            if(e.pointerType==='mouse'&&!(e.buttons&1)){
+                if(pointers.delete(e.pointerId))candidate=null
+                return
+            }
             if(flight.game.world.areas.bowling.match.drag(e))return
             if (!pointers.has(e.pointerId)) return
             const previous = midpoint()
@@ -68,9 +73,12 @@ export class FlightNavigation {
             pointers.delete(e.pointerId)
         }
         this.canvas.addEventListener('pointerdown', down)
-        this.canvas.addEventListener('pointermove', move)
-        for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
-            this.canvas.addEventListener(type, end)
+        // A desktop browser can release capture while the mouse button is still held.
+        // Track drags begun on the canvas through to release, including over the HUD.
+        window.addEventListener('pointermove', move)
+        window.addEventListener('pointerup', end)
+        window.addEventListener('pointercancel', end)
+        this.canvas.addEventListener('lostpointercapture', e => {if(e.pointerType!=='mouse')end(e)})
         window.addEventListener('blur', () => { pointers.clear(); candidate = null })
     }
 
