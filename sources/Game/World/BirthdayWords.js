@@ -109,6 +109,7 @@ export class BirthdayWords {
         const word=this.items[index]
         if(word.age>=0)return
         word.age=0
+        word.startedAt=performance.now()
         this.scattering.add(word)
     }
     bounceWelcome() {
@@ -125,7 +126,7 @@ export class BirthdayWords {
     update(dt) {
         if(this.game.reveal.step<2) return
         for(const city of this.scattering){
-            city.age+=dt
+            city.age=(performance.now()-city.startedAt)/1000
             city.letters.forEach(({mesh,home,orientation},i)=>{
                 const t=THREE.MathUtils.clamp((city.age-i*.025)/1.15,0,1)
                 const arc=4*t*(1-t)
