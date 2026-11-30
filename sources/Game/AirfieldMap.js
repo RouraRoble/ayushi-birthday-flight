@@ -5,7 +5,7 @@ export const facilities = [
     ['Hoguera','Avisos de megafonía','Megafonía'],
     ['Bolera','Lanzar la bola','Bolos'],
     ['Plaza de las estatuas','Google · Buscar la puerta','Iconos'],
-    ['Letras de Ayushi','Tocar','25 años'],
+    ['Letras de Ayushi','Tocar','Ayushi'],
     ['Mosaico de estrellas','Mirar entre bastidores','Mosaico'],
     ['Horno de galletas','Sacar una galleta','Horno'],
     ['Laboratorio','Ensayar el confeti','Laboratorio'],

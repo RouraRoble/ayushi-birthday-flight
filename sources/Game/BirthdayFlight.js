@@ -5,7 +5,7 @@ import { BirthdayRunway } from './World/BirthdayRunway.js'
 import { createBirthdayLandmark, addDestinationCard } from './World/BirthdayLandmarks.js'
 import { BirthdayWords } from './World/BirthdayWords.js'
 import { openBirthdayCard, setCardPreview, prepareCard } from './BirthdayCards.js'
-import { DestinationAlbum } from './DestinationAlbum.js'
+import { DestinationAlbum, postcardAt } from './DestinationAlbum.js'
 import { FlightAttitude, angleDifference } from './FlightAttitude.js'
 import { FlightNavigation } from './FlightNavigation.js'
 import { InteractivePoints } from './InteractivePoints.js'
@@ -108,7 +108,7 @@ export class BirthdayFlight {
         },6)
         game.ticker.events.on('tick',()=>{this.updateNearby();this.updatePostcard()},10)
         const layoutObserver=new ResizeObserver(()=>{this.postLayout=null})
-        for(const el of [$('read-card'),$('flight-strip'),$('mail-panel'),document.querySelector('.hangar-bar')])
+        for(const el of [$('read-card'),$('flight-strip'),$('pilot-toggle'),$('center-flight'),$('mail-panel'),document.querySelector('.hangar-bar')])
             layoutObserver.observe(el)
         game.viewport.events.on('change',()=>{this.postLayout=null})
         game.viewport.events.on('throttleChange',()=>{if(this.mode==='visit'||this.mode==='arrived')this.frameParked()},3)
@@ -204,38 +204,49 @@ export class BirthdayFlight {
         this.tell('Ayushi, se han volado tus cinco cartas. '+(touch?'Mantén Acelerar':'Pulsa W')+' para despegar. Arrastra el paisaje para explorar.',8500)
     }
     readCard(index){
-        if(index===null||index!==this.currentPost()||!this.album.visited.has(index))return
+        if(!this.album.visited.has(index))return
         openBirthdayCard(index,()=>this.album.markRead(index))
     }
     currentPost(){
-        const index=['visit','arrived','reward'].includes(this.mode)?this.city:null
-        return this.album.visited.has(index)?index:null
+        if(!this.kind||this.mode==='intro'||this.mode==='boarding'||this.mode==='bowling')return null
+        if(['visit','arrived','quiz','reward','result'].includes(this.mode))return this.city||null
+        return postcardAt(this.stops,this.place,this.activePost)
     }
     updatePostcard(){
-        const index=this.currentPost(),control=$('read-card')
+        const arrival=this.currentPost(),control=$('read-card')
+        if(arrival!==null&&!this.postcards.has(arrival)){
+            this.album.arrive(arrival)
+            this.postcards.set(arrival,addDestinationCard(this.landmarks[arrival],arrival))
+        }
+        const exploring=this.kind&&!this.navigation.following&&this.mode!=='bowling'
+        const viewed=exploring?postcardAt(this.stops,this.game.view.focusPoint.position):null
+        const index=this.album.visited.has(viewed)?viewed:arrival
         if(index!==this.activePost){
             this.postLayout=null
             if(this.activePost!==null)this.postcards.get(this.activePost).visible=true
             this.activePost=index
             if(index!==null){
-                if(!this.postcards.has(index))this.postcards.set(index,addDestinationCard(this.landmarks[index],index))
                 this.postcards.get(index).visible=false
                 setCardPreview(control,index)
             }
         }
-        if(index===null){control.hidden=true;return}
-        control.hidden=false
+        if(control.hidden!==(index===null))control.hidden=index===null
+        if(index===null)return
         if(!this.postLayout||this.postLayout.mode!==this.mode){
-            const panel=this.mode==='reward'?$('mail-panel'):$('flight-strip')
+            const panel=$('flight-strip').hidden?$('mail-panel'):$('flight-strip')
             const top=document.querySelector('.hangar-bar').getBoundingClientRect().bottom+control.offsetHeight+8
-            this.postLayout={mode:this.mode,half:control.offsetWidth*.5+6,top,bottom:Math.max(top,panel.getBoundingClientRect().top-8)}
+            const gps=$('center-flight').getBoundingClientRect()
+            this.postLayout={mode:this.mode,half:control.offsetWidth*.5+6,top,bottom:Math.max(top,panel.getBoundingClientRect().top-8),gps}
         }
-        const {half,top,bottom}=this.postLayout
+        const {half,top,bottom,gps}=this.postLayout
         const p=this.postProjection.copy(this.stops[index].cardAnchor).project(this.game.view.camera)
         const outside=Math.abs(p.x)>1||Math.abs(p.y)>1||Math.abs(p.z)>1
         const x=outside?innerWidth/2:(p.x+1)*.5*innerWidth
-        const left=Math.round(clamp(x,half,innerWidth-half))+'px'
-        const y=Math.round(outside?bottom:clamp((1-p.y)*.5*innerHeight-4,top,bottom))+'px'
+        const center=clamp(x,half,innerWidth-half)
+        const overControls=gps.top>top&&center+half>gps.left&&center-half<gps.right
+        const lowerEdge=overControls?Math.min(bottom,gps.top-8):bottom
+        const left=Math.round(center)+'px'
+        const y=Math.round(outside?lowerEdge:clamp((1-p.y)*.5*innerHeight-4,top,lowerEdge))+'px'
         control.classList.toggle('offscreen',outside)
         if(control.style.left!==left)control.style.left=left
         if(control.style.top!==y)control.style.top=y
@@ -249,17 +260,22 @@ export class BirthdayFlight {
         this.waitForRelease=true
         this.updatePostcard()
     }
+    openMapStop(index){
+        if(this.kind==='race'){this.readCard(index);return}
+        $('mail-album').close()
+        this.selectStop(index)
+    }
     openAtlas(){
         const dialog=$('mail-album'),rows=$('album-items')
         if(!this.kind||dialog.open)return
         const racing=this.kind==='race'
-        $('atlas-note').textContent=racing?'Reloj en pausa. Sigue las estrellas hasta la próxima escala.':'Toca un aeropuerto o un número para ir allí. Los números señalan los rincones del aeródromo.'
+        $('atlas-note').textContent=racing?'Reloj en pausa. Toca una escala visitada para leer su carta.':'Toca un aeropuerto o un número para ir allí. Los números señalan los rincones del aeródromo.'
         rows.replaceChildren()
         dialog.showModal()
         this.drawMap()
         this.stops.forEach((s,i)=>{
-            const b=button('',()=>{dialog.close();this.selectStop(i)})
-            b.disabled=racing
+            const b=button('',()=>this.openMapStop(i))
+            b.disabled=racing&&!this.album.visited.has(i)
             const city=document.createElement('strong'),word=document.createElement('span')
             city.textContent=s.name;word.textContent=i===0?'Salida':this.album.read.has(i)?'✓ Carta leída':this.album.visited.has(i)?'Carta por leer':'Por descubrir'
             b.append(city,word);rows.append(b)
@@ -289,7 +305,7 @@ export class BirthdayFlight {
         pen.setLineDash([8,5]);pen.strokeStyle='#ffe1a4';pen.lineWidth=3;pen.stroke();pen.setLineDash([])
         const pins=this.stops.map((s,i)=>{
             const {x,y}=map.worldToMap(this.track.getPointAt(s.u))
-            return {x,y,name:s.name,label:s.code,disabled:this.kind==='race',go:()=>{$('mail-album').close();this.selectStop(i)}}
+            return {x,y,name:s.name,label:s.code,disabled:this.kind==='race'&&!this.album.visited.has(i),go:()=>this.openMapStop(i)}
         })
         if(this.kind==='free')this.places.forEach((place,i)=>{
             const {x,y}=map.worldToMap(place.item.intersect.shape.center)
@@ -489,6 +505,7 @@ export class BirthdayFlight {
             }
             if(gapTo(nearest)>.1)this.joinRoute(nearest)
             else this.u=nearest
+            this.navigation.center()
         }
         this.refreshStrip()
     }

@@ -43,14 +43,12 @@ export class BirthdayWords {
         nameCenter.y=.06
         this.welcomeIndex=boards.length
         boards.push({data:{word:'AYUSHI KANDA',action:'Tocar'},center:nameCenter,angle:original.rotation.y,maxWidth:13})
-        boards.push({data:{word:'25 AÑOS',action:'Tocar'},center:nameCenter,angle:original.rotation.y,maxWidth:11})
         this.scattering=new Set()
         for(const item of originals){
             item.userData.object.visual.object3D.removeFromParent()
             item.userData.object.physical.body.setEnabled(false)
         }
         this.items = boards.map(({data,center,angle,maxWidth},index) => {
-            const ageSign = index > this.welcomeIndex
             const orientation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),angle)
             const shapes = [...data.word].map(ch=>ch===' '?null:glyph(ch))
             const width = shapes.reduce((w,shape)=>w+(shape?shape.size.x+.13:.64),-.13)
@@ -64,8 +62,7 @@ export class BirthdayWords {
                 const home = new THREE.Vector3(offset,0,0).applyQuaternion(orientation).add(center)
                 home.y += Math.max(size.y/2,baseline)*scale
                 const mesh = new THREE.Mesh(geometry,original.material)
-                mesh.userData.destinationIndex=Math.min(index,this.welcomeIndex)
-                mesh.visible=!ageSign
+                mesh.userData.destinationIndex=index
                 mesh.scale.setScalar(scale); mesh.position.copy(home); mesh.quaternion.copy(orientation)
                 mesh.castShadow = mesh.receiveShadow = true
                 game.scene.add(mesh)
@@ -73,7 +70,6 @@ export class BirthdayWords {
                 const body = world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(home.x,home.y,home.z).setRotation(orientation))
                 world.createCollider(R.ColliderDesc.cuboid(size.x*scale*.47,size.y*scale*.48,size.z*scale*.48)
                     .setCollisionGroups(game.physics.categories.object).setFriction(.62).setRestitution(.23).setMass(.18),body)
-                if(ageSign)body.setEnabled(false)
                 return [{ mesh, body, home, orientation }]
             })
             let point=null
@@ -91,7 +87,6 @@ export class BirthdayWords {
             return { data, center, point, letters, ends, footprint:{center,halfX:width*scale/2+.31,halfZ:.63,angle}, age: -1, brushed: false }
         })
         this.pickable=this.items.flatMap(word=>word.letters.map(letter=>letter.mesh))
-        this.ageLetters=this.items.pop().letters
         game.ticker.events.on('tick',()=>this.update(game.ticker.delta),8)
     }
     cityNearTap(x,y,rect,camera,radius) {
@@ -168,16 +163,6 @@ export class BirthdayWords {
         word.brushed=near
         if(word.age>=0){
             word.age+=dt
-            if(!word.showingAge && word.age>=.82) {
-                for(const {body,mesh} of word.letters){body.setEnabled(false);mesh.visible=false}
-                word.letters=this.ageLetters;word.data.word='25 AÑOS';word.showingAge=true
-                for(const [i,letter] of word.letters.entries()){
-                    const {mesh,body,home}=letter
-                    mesh.visible=true;mesh.position.copy(home);mesh.position.y+=.35+(i%3)*.12
-                    body.setTranslation(mesh.position,true);body.setEnabled(true)
-                    body.setBodyType(R.RigidBodyType.KinematicPositionBased,true)
-                }
-            }
             for(const letter of word.letters){
                 const {body,mesh,home,orientation}=letter
                 if(word.age<1.18){

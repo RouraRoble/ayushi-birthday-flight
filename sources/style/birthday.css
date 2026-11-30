@@ -15,8 +15,6 @@
 .hangar-bar button,#flight-strip button,.mail-panel button,.hangar-dialog button{min-height:44px;border:0;font:800 14px/1.15 Nunito,system-ui,sans-serif;cursor:pointer}
 .hangar-bar button{border-radius:22px;padding:0 12px;background:#292031ed;color:#fff3df;box-shadow:inset 0 0 0 1px #fbe9da44}
 .hangar-bar [aria-pressed=true]{background:#fff1d8;color:#37283e}
-.hangar-bar #center-flight{width:44px;padding:0;display:grid;place-items:center;color:#ffe1a1}
-.hangar-bar #center-flight.away{background:#ffe4ad;color:#35293f}
 .birthday-mission .experience{cursor:grab;touch-action:none}
 .birthday-mission .experience:active{cursor:grabbing}
 .hangar-gate{bottom:max(20px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));display:grid;pointer-events:none;color:#fff5df;text-shadow:0 2px 5px #302237}
@@ -27,6 +25,12 @@
 .flight-readout{min-width:0;display:grid;padding-right:5px;font-size:15px;line-height:1.15}
 #instruments{font-size:11px;color:#f6d8a1;font-weight:800;font-variant-numeric:tabular-nums}
 #flight-strip button{border-radius:7px;background:#4b4054;color:#fff3df;padding:0 10px;flex:none}
+.pilot-controls{position:relative;flex:none}
+.pilot-controls:has(#pilot-toggle[hidden]){display:none}
+.hangar-bar #center-flight,#flight-strip #center-flight{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:52px;padding:0 15px;border:1px solid #e7bd80;border-radius:26px;background:#302638;color:#ffe7bb;font-size:15px;box-shadow:0 3px 9px #261b3240;touch-action:manipulation}
+.pilot-controls #center-flight{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%)}
+.hangar-bar #center-flight.away,#flight-strip #center-flight.away{background:#ffe4ad;color:#35293f}
+@media(max-width:440px){.hangar-bar #center-flight,#flight-strip #center-flight{gap:4px;padding:0 10px;min-height:48px}}
 .destination-post{position:fixed;z-index:11;width:max-content;transform:translate(-50%,-100%)}
 .postcard-button,#mail-actions .postcard-button{
     display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 12px 4px 6px;

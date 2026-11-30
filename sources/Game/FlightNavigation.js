@@ -19,6 +19,16 @@ export class FlightNavigation {
         this.to = new THREE.Vector3()
         this.centerOffset = new THREE.Vector3()
         this.button.onclick = () => this.center()
+        const toolbar = this.button.parentElement
+        const pilot = document.getElementById('pilot-toggle')
+        const positionButton = () => {
+            const host = pilot.getClientRects().length ? pilot.parentElement : toolbar
+            if (this.button.parentElement !== host) {
+                host.prepend(this.button)
+                this.flight.postLayout = null
+            }
+        }
+        new ResizeObserver(positionButton).observe(pilot)
 
         const pointers = new Map()
         let candidate = null
@@ -119,10 +129,11 @@ export class FlightNavigation {
             if (this.centerOffset.lengthSq() < .001) this.centering = false
             else focus.trackedPosition.add(this.centerOffset)
         }
-        if (this.bearing !== null) {
-            const delta = angleDifference(this.bearing-this.view.spherical.theta)
+        const bearing = this.planeCentered && this.flight.auto ? -Math.PI/2 - this.flight.heading : this.bearing
+        if (bearing !== null) {
+            const delta = angleDifference(bearing-this.view.spherical.theta)
             this.view.spherical.theta += delta * (Math.abs(delta) < .015 ? 1 : 1-Math.exp(-12*dt))
-            this.view.optimalArea.needsUpdate = true
+            if (Math.abs(delta) > .0001) this.view.optimalArea.needsUpdate = true
             if (Math.abs(delta) < .015) this.bearing = null
         }
     }

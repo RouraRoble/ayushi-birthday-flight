@@ -1,3 +1,19 @@
+// Each city includes the runway, the landmark, and the short walk between them.
+// Altitude and pilot choice do not affect whether the aircraft has reached the city.
+export function postcardAt(stops, position, previous = null) {
+    let closest = null, best = 9 * 9
+    for (let index = 1; index < stops.length; index++) {
+        const {threshold, landmarkPosition} = stops[index]
+        const dx = landmarkPosition.x - threshold.x, dz = landmarkPosition.z - threshold.z
+        const x = position.x - threshold.x, z = position.z - threshold.z
+        const along = Math.min(1, Math.max(0, (x*dx + z*dz) / (dx*dx + dz*dz || 1)))
+        const distance = (x - along*dx)**2 + (z - along*dz)**2
+        if (index === previous && distance <= 13 * 13) return index
+        if (distance <= best) { closest = index; best = distance }
+    }
+    return closest
+}
+
 export class DestinationAlbum {
     constructor(storage) {
         if(storage===undefined){try{storage=globalThis.localStorage}catch{}}

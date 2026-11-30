@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { DestinationAlbum } from '../sources/Game/DestinationAlbum.js'
+import { DestinationAlbum, postcardAt } from '../sources/Game/DestinationAlbum.js'
+
+test('La carta se descubre al pilotar sobre la pista o el monumento y sigue al alcance al girar',()=>{
+    const stops=Array.from({length:6},(_,i)=>({
+        threshold:{x:i*50,z:0},landmarkPosition:{x:i*50+12,z:8}
+    }))
+    assert.equal(postcardAt(stops,{x:0,z:0}),null)
+    for(let i=1;i<stops.length;i++){
+        const {threshold,landmarkPosition}=stops[i]
+        assert.equal(postcardAt(stops,threshold),i)
+        assert.equal(postcardAt(stops,{...landmarkPosition,y:8}),i)
+        assert.equal(postcardAt(stops,{x:threshold.x+6,z:4}),i)
+        const leaving={x:threshold.x-11,z:0}
+        assert.equal(postcardAt(stops,leaving,i),i)
+        assert.equal(postcardAt(stops,leaving),null)
+        assert.equal(postcardAt(stops,{x:threshold.x-15,z:0},i),null)
+    }
+})
 
 test('Barcelona nunca entrega una carta y las cinco escalas se desbloquean al llegar',()=>{
     const data=new Map()
