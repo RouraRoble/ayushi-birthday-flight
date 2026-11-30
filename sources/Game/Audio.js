@@ -668,6 +668,7 @@ export class Audio
             
             Howler.mute(true)
             this.mute.active = false
+            if(!this.initiated && this.game.birthday) this.init()
             this.playBirthdaySong()
             document.documentElement.classList.remove('is-audio-muted')
             this.events.trigger('muteChange', [ false ])
@@ -688,13 +689,6 @@ export class Audio
             button.setAttribute('aria-pressed', String(!this.mute.active))
         }
         const paintAll = () => document.querySelectorAll('[data-song]').forEach(paintButton)
-        window.flightAudioButton = () => {
-            const button = document.createElement('button')
-            button.type = 'button'
-            button.dataset.song = ''
-            paintButton(button)
-            return button
-        }
         this.events.on('muteChange', paintAll)
         document.addEventListener('click', e => {
             if(e.target.closest('[data-song]')) this.mute.toggle()

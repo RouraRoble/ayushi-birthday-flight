@@ -488,9 +488,11 @@ export function addDestinationCard(landmark,index) {
     const book=new THREE.Group(),sign=landmark.userData.sign
     book.name='Carta de '+landmark.name;book.position.copy(sign.position)
     book.position.y+=.37;book.rotation.y=sign.rotation.y
-    drawCardPages(index).forEach((canvas,page)=>{
+    const {pages,coverReady}=drawCardPages(index)
+    pages.forEach((canvas,page)=>{
         const map=new THREE.CanvasTexture(canvas)
         map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4
+        if(page===0)coverReady.then(()=>{map.needsUpdate=true})
         const side=page===0?-1:1
         const panel=new THREE.Mesh(new THREE.PlaneGeometry(1.48,2.08),new MeshDefaultMaterial({
             colorNode:texture(map).rgb,side:THREE.DoubleSide

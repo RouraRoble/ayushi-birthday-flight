@@ -14,7 +14,6 @@ if(import.meta.env.VITE_GAME_PUBLIC) window.game = game
 game.ready.catch(error => {
     console.warn('Hangar 3D', error)
     document.getElementById('gate-message').hidden = true
-    document.getElementById('accessible-start').hidden = true
     const panel = document.getElementById('mail-panel')
     panel.hidden = false
     document.getElementById('mail-tag').textContent = 'TERMINAL DE BARCELONA · UA 2911'
@@ -32,7 +31,7 @@ game.ready.catch(error => {
         document.getElementById('mail-tag').textContent=city.toUpperCase()+' · UA 2911'
         copy.textContent=index===0?'En este navegador puedes hacer el viaje en postales. Sales de Barcelona. La primera carta te espera en Londres.':'Has aterrizado en '+city+'. Toca tu destino para abrir la carta.'
         actions.replaceChildren()
-        if(index>0)actions.append(action('✉ '+city,()=>{openBirthdayCard(index);album.markRead(index)}))
+        if(index>0)actions.append(action('✉ '+city,()=>openBirthdayCard(index,()=>album.markRead(index))))
         actions.append(action('Volar a '+birthdayCardCities[next],()=>arrive(next)),action('Reintentar el vuelo 3D',()=>location.reload()))
     }
     arrive(0)

@@ -598,7 +598,7 @@ export class View
                 if(action.active)
                 {
                     // Map
-                    if(this.game.inputs.pointer.mode === Pointer.MODE_MOUSE || this.game.inputs.pointer.touches.length >= 2)
+                    if(!this.game.birthday?.kind && (this.game.inputs.pointer.mode === Pointer.MODE_MOUSE || this.game.inputs.pointer.touches.length >= 2))
                     {
                         this.focusPoint.isTracking = false
                         
@@ -623,7 +623,7 @@ export class View
     update()
     {
         // Gamepad Joystick map controls
-        if(this.mode === View.MODE_DEFAULT && this.game.inputs.gamepad.joysticks.right.active && !this.cinematic.active)
+        if(!this.game.birthday?.kind && this.mode === View.MODE_DEFAULT && this.game.inputs.gamepad.joysticks.right.active && !this.cinematic.active)
         {
             this.focusPoint.isTracking = false
 
@@ -640,6 +640,7 @@ export class View
         {
             this.focusPoint.position.x = this.focusPoint.trackedPosition.x
             this.focusPoint.position.z = this.focusPoint.trackedPosition.z
+            if(this.game.birthday?.kind) this.focusPoint.position.y = this.focusPoint.trackedPosition.y
         }
 
         if(this.focusPoint.magnet.active)
@@ -658,7 +659,8 @@ export class View
 
         }
 
-        const easing = remap(this.focusPoint.easing, 0, 1, 1, this.game.ticker.delta * 10)
+        const easing = this.game.birthday?.kind && !this.game.birthday.dockFocus
+            ? 1 : Math.min(1, remap(this.focusPoint.easing, 0, 1, 1, this.game.ticker.delta * 10))
         
         const newSmoothFocusPoint = this.focusPoint.smoothedPosition.clone().lerp(this.focusPoint.position, easing)
 

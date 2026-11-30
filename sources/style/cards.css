@@ -1,26 +1,20 @@
-dialog.flight-letter{--parchment:#fbefd9;--ink:#364e57;--rule:#a45545;--fine:#c5a67f;position:fixed;inset:0;padding:0;margin:auto;width:min(390px,calc(100vw - 28px));max-height:calc(100dvh - 24px);border:0;border-radius:3px;background:#faf1df;color:var(--ink);box-shadow:0 22px 80px #14122187;overflow:auto;text-align:center;font-family:Georgia,'Times New Roman',serif}
-dialog.flight-letter::backdrop{background:#26213db0;backdrop-filter:blur(5px)}
-dialog.flight-letter.night{--parchment:#203650;--ink:#fae9c8;--rule:#e7bd70;--fine:#84929a}
-dialog.flight-letter.island{--parchment:#f4ecd9;--ink:#35594e;--rule:#a15d69;--fine:#9eaa87}
-.flight-letter .letter-sheet{margin:9px;padding:clamp(14px,3vh,24px) 10px 16px;position:relative;isolation:isolate;overflow:hidden;background-color:var(--parchment);background-image:radial-gradient(#957e5d1d .65px,transparent .85px);background-size:4px 3px;color:var(--ink);border:1px solid var(--fine);outline:1px solid var(--fine);outline-offset:-5px}
-.flight-letter .letter-sheet:before,.flight-letter .letter-sheet:after{content:'✦';position:absolute;top:8px;color:var(--rule);font:12px Georgia}.flight-letter .letter-sheet:before{left:10px}.flight-letter .letter-sheet:after{right:10px}
-.flight-letter .letter-caption,.flight-letter .letter-imprint{font:bold 10px/1.4 Georgia,serif;letter-spacing:.18em;text-transform:uppercase;margin:0;color:var(--rule)}
-.flight-letter .letter-illustration{display:block;width:100%;height:auto;aspect-ratio:2;min-height:0;margin:10px auto 2px;position:static}
-.flight-letter .letter-title{font:italic 500 clamp(29px,7.4vw,41px)/1.05 Georgia,'Times New Roman',serif;letter-spacing:-.055em;margin:2px 3px 6px;color:var(--ink)}
+dialog.flight-letter{position:fixed;inset:0;margin:auto;width:min(390px,calc(100vw - 28px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:4px;box-sizing:border-box;background:var(--card-paper);color:var(--card-ink);box-shadow:0 10px 42px #1d192c66;overflow:visible}
+dialog.flight-letter[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
+.flight-letter::backdrop{background:#241f35b8}
+.flight-letter .letter-pages{min-height:0;overflow:auto;overscroll-behavior:contain}
+.flight-letter .letter-sheet{margin:10px 10px 0;padding:0 0 10px;text-align:center;color:var(--card-ink);border:1px solid currentColor}
+.flight-letter .letter-illustration{position:static;display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
+.flight-letter .letter-title{margin:17px 12px 4px;font:italic 500 clamp(29px,8vw,42px)/1.03 Georgia,serif;letter-spacing:-.04em;color:inherit}
 .flight-letter .letter-title:focus{outline:0}
-.flight-letter .letter-subtitle{font:italic 16px/1.35 Georgia,serif;margin:4px 0 18px;color:var(--ink)}
-.flight-letter .letter-imprint{font-size:9px;letter-spacing:.2em}
-.flight-letter .letter-actions{position:static;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;margin:1px 7px 9px;padding:0;background:transparent}
-.flight-letter .letter-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:90px;padding:8px 14px;font:600 14px/1.2 'Trebuchet MS',sans-serif;border:1px solid transparent;border-radius:4px;cursor:pointer}
-.flight-letter .letter-turn{background:#3b4545;color:#fff5e2}.flight-letter .letter-close{background:transparent;color:#45494a}
-.flight-letter .inside{--ink:#334b4c;--parchment:#fff6e4;--rule:#976754;--fine:#cab79c;padding:20px clamp(20px,6vw,32px) 14px;text-align:left;background-image:repeating-linear-gradient(0deg,transparent 0 24px,#c1b5a12a 25px,transparent 26px)}
-.flight-letter .inside .letter-caption{text-align:right;margin-bottom:18px;font-size:9px}
-.flight-letter .inside .letter-title{font-size:clamp(23px,6.2vw,30px);margin:0 0 12px}
-.flight-letter .letter-message,.flight-letter .letter-signature{font:italic 16px/1.5 'Palatino Linotype',Palatino,Georgia,serif;color:var(--ink);margin:0 0 10px}
-.flight-letter .letter-signature{margin:12px 0 0;color:#885b60;font-size:15px}
-.flight-letter .letter-seal{display:block;margin:5px 0 0 auto;width:30px;height:30px;border:3px double #ae7d7a;border-radius:50%;font:italic 13px/24px Georgia;text-align:center;color:#995d63;transform:rotate(-10deg)}
-@media(max-height:480px){.flight-letter .letter-illustration{width:min(240px,75%)}.flight-letter .letter-sheet{padding-top:10px;padding-bottom:8px}.flight-letter .letter-subtitle{margin-bottom:5px}}
-dialog.flight-letter.london{--parchment:#f4ecd5;--ink:#374d49;--rule:#963e3e;--fine:#aeb397}
-dialog.flight-letter.bilbao{--parchment:#f2eedb;--ink:#43514f;--rule:#825461;--fine:#aab69a}
-dialog.flight-letter.agra{--parchment:#fff0d7;--ink:#6e444a;--rule:#8f5848;--fine:#c7a77d}
-@media(max-height:640px){.flight-letter .inside{padding:15px 18px 10px}.flight-letter .inside .letter-caption{margin-bottom:10px}.flight-letter .letter-message{line-height:1.4}.flight-letter .letter-actions{position:sticky;bottom:0;margin:0;padding:4px 7px 7px;background:#faf1df}}
+.flight-letter .letter-subtitle{margin:9px 12px 15px;font:16px/1.32 Georgia,serif}
+.flight-letter .letter-imprint,.flight-letter .letter-origin{margin:0;font:750 13px/1.3 Nunito,system-ui,sans-serif}
+.flight-letter .inside{padding:clamp(22px,6vw,32px);border-color:#cfbfa4;text-align:left;background:#fffaf0;color:#344344}
+.flight-letter .letter-origin{padding-right:31px;margin-bottom:20px;color:#6b5449}
+.flight-letter .inside .letter-title{margin:0 0 19px;font-size:clamp(26px,6.5vw,34px)}
+.flight-letter .letter-message,.flight-letter .letter-signature{margin:0 0 13px;font:17px/1.48 Georgia,serif}
+.flight-letter .letter-signature{margin:19px 0 0;font-style:italic;color:#71494a}
+.flight-letter .letter-actions{display:flex;justify-content:center;padding:7px 12px;background:var(--card-paper)}
+.flight-letter button{height:44px;min-width:44px;cursor:pointer;touch-action:manipulation}
+.flight-letter .letter-turn{padding:0 24px;border:0;border-radius:4px;background:var(--card-ink);color:var(--card-paper);font:800 15px Nunito,system-ui,sans-serif}
+.flight-letter .letter-close{position:absolute;z-index:2;top:4px;right:4px;border:0;border-radius:50%;background:#fff9eef7;color:#303d40;font:400 29px/1 Arial,sans-serif;box-shadow:0 1px 6px #30303b33}
+@media(max-height:460px){dialog.flight-letter{width:min(530px,calc(100vw - 24px))}.flight-letter .letter-sheet:not(.inside){display:grid;grid-template-columns:1.12fr 1fr;align-content:center;align-items:center;padding:0 0 0 0}.flight-letter .letter-illustration{grid-row:1/4}.flight-letter .letter-title{margin:13px 15px 0;font-size:28px}.flight-letter .letter-subtitle{margin:5px 12px}.flight-letter .letter-imprint{margin-bottom:10px}.flight-letter .inside{padding:18px 28px}}

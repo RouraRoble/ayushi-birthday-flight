@@ -8,6 +8,7 @@ import { birthdayStops } from '../data/airfieldPlaces.js'
 import { openBirthdayCard } from './BirthdayCards.js'
 import { DestinationAlbum } from './DestinationAlbum.js'
 import { FlightAttitude, angleDifference } from './FlightAttitude.js'
+import { flightSpeed } from './FlightSpeed.js'
 
 const $=id=>document.getElementById(id)
 const clamp=THREE.MathUtils.clamp
@@ -61,8 +62,9 @@ export class BirthdayFlight {
         this.euler=new THREE.Euler(0,0,0,'YXZ')
         this.attitude=new FlightAttitude()
         this.attitude.reset(0)
-        this.kind=null;this.boosting=false;this.nearStop=null
-        this.mode='intro';this.auto=true;this.joinU=null;this.u=0;this.heading=0
+        this.kind=null;this.boosting=false
+        this.mode='intro';this.auto=false;this.joinU=null;this.u=0;this.heading=0
+        this.held=new Set()
         this.city=0;this.collected=0;this.flightTime=0;this.cruiseAge=0
         const album=readSaved('ayushi-hangar-palabras',[])
         this.saved=new Set(Array.isArray(album)?album.filter(n=>Number.isInteger(n)&&n>=0&&n<6):[])
@@ -81,19 +83,20 @@ export class BirthdayFlight {
         // Player intent is available after priority 1, before Rapier steps at priority 3.
         game.ticker.events.on('tick',()=>this.step(game.ticker.delta),2)
         game.ticker.events.on('tick',()=>{
-            if(this.dockFocus)game.view.focusPoint.trackedPosition.copy(this.dockFocus)
+            if(this.kind){
+                game.view.focusPoint.isTracking=true
+                game.view.focusPoint.trackedPosition.copy(this.dockFocus??game.physicalVehicle.position)
+            }
         },6)
         game.ticker.events.on('tick',()=>{this.updateNearby();this.updatePostcard()},10)
         game.viewport.events.on('throttleChange',()=>{if(this.dockFocus)this.frameParked()},3)
     }
     controls() {
         $('pilot-toggle').onclick=()=>{
-            if(this.mode==='ready')this.depart(true)
-            else if(this.mode==='visit'||this.mode==='ground'||this.mode==='site')this.startLoop(this.mode==='ground'?(this.nearStop??this.nearestStop()):this.city)
+            if(this.mode==='visit'||this.mode==='site')this.startLoop(true)
             else if(this.mode==='arrived')this.quiz()
             else if(this.mode==='flying'||this.mode==='loop'){
                 this.choosePilot(!this.auto)
-                if(!this.auto)this.tell(matchMedia('(pointer: coarse)').matches?'Mantén un dedo donde quieras volar.':'Gira con ← y → o haz clic donde quieras volar.')
             }
         }
         $('read-card').onclick=()=>this.readCard(this.activePost)
@@ -104,7 +107,22 @@ export class BirthdayFlight {
             boost.textContent=on?'Aflojar':'Acelerar'
         }
         boost.onclick=()=>setBoost(!this.boosting)
-        window.addEventListener('blur',()=>setBoost(false))
+        for(const [id,action] of [['turn-left','left'],['turn-right','right'],['throttle','forward']]){
+            const control=$(id)
+            const release=()=>{this.held.delete(action);control.classList.remove('held')}
+            control.onpointerdown=e=>{
+                if(e.button!==0)return
+                control.setPointerCapture(e.pointerId)
+                this.held.add(action);control.classList.add('held');e.preventDefault()
+            }
+            control.onpointerup=control.onpointercancel=control.onlostpointercapture=release
+        }
+        const releaseControls=()=>{
+            this.held.clear();$('touch-flight').querySelectorAll('.held').forEach(control=>control.classList.remove('held'))
+            setBoost(false)
+        }
+        window.addEventListener('blur',releaseControls)
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseControls()})
         $('use-nearby').onclick=()=>this.nearWord!==null?this.touchWord(this.nearWord):(this.mode==='site'?this.site:this.game.interactivePoints.activeItem)?.interact()
         $('flight-options').onclick=()=>this.flightMenu()
         $('flight-menu-close').onclick=()=>$('flight-menu').close()
@@ -139,38 +157,27 @@ export class BirthdayFlight {
                 if(city&&(!glyph||city.distance<glyph.distance)){this.readCard(this.activePost);return}
             }
             if(glyph){this.touchWord(glyph.object.userData.wordIndex);return}
-            if(e.pointerType!=='mouse'||!['flying','loop'].includes(this.mode)||this.game.rayCursor.isAnyIntersecting)return
+            if(e.pointerType!=='mouse'||this.auto||!['visit','site','flying','loop'].includes(this.mode)||this.game.rayCursor.isAnyIntersecting)return
             const hit=new THREE.Vector3()
             if(ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-this.place.y),hit)){
                 if(Math.hypot(hit.x-this.place.x,hit.z-this.place.z)<.4)return
-                this.choosePilot(false);this.aim=yawBetween(this.place,hit)
+                if(this.mode==='visit'||this.mode==='site')this.startLoop(false)
+                this.aim=yawBetween(this.place,hit)
             }
         })
     }
-    openDispatch(){
-        this.kind=null;this.city=0;this.collected=0;this.flightTime=0;this.clearStars()
-        $('flight-options').hidden=$('mailbox').hidden=true
+    beginFreeFlight(){
         document.documentElement.classList.add('birthday-mission')
-        this.mode='dispatch'
-        const choice=(name,hint,action)=>{
-            const node=button(name,action),detail=document.createElement('small')
-            detail.textContent=hint;node.append(detail);return node
-        }
-        this.panel('','¡Feliz cumpleaños, Ayushi!','',[
-            choice('Vuelo libre','Busca tus cinco cartas',()=>{
-                this.visit(0);this.tell('Se han volado cinco cartas. Despega de Barcelona. La primera te espera en Londres.')
-            }),
-            choice('Contrarreloj','Recoge estrellas en 1 min',()=>this.launchChallenge())
-        ])
+        this.visit(0)
+        const touch=matchMedia('(pointer: coarse)').matches
+        this.tell('¡Feliz cumpleaños, Ayushi! Se han volado tus cinco cartas. '+(touch?'Mantén Acelerar':'Pulsa W para acelerar')+' o usa el piloto automático. Primera parada, Londres.',8500)
     }
     readCard(index){
         if(index===null||index!==this.currentPost()||!this.album.visited.has(index))return
-        openBirthdayCard(index)
-        this.album.markRead(index)
+        openBirthdayCard(index,()=>this.album.markRead(index))
     }
     currentPost(){
-        const index=this.mode==='ground'?this.nearStop:
-            ['visit','arrived','reward'].includes(this.mode)?this.city:null
+        const index=['visit','arrived','reward'].includes(this.mode)?this.city:null
         return this.album.visited.has(index)?index:null
     }
     updatePostcard(){
@@ -183,7 +190,7 @@ export class BirthdayFlight {
                 control.setAttribute('aria-label','Abrir la carta de '+this.stops[index].name)
             }
         }
-        if(index===null||document.querySelector('dialog[open]')){control.hidden=true;return}
+        if(index===null){control.hidden=true;return}
         const p=this.postProjection.set(0,2.18,0)
         this.postcards.get(index).localToWorld(p);p.project(this.game.view.camera)
         control.hidden=Math.abs(p.x)>1.05||Math.abs(p.y)>.96||Math.abs(p.z)>1
@@ -197,7 +204,7 @@ export class BirthdayFlight {
     selectStop(index){
         if(this.kind!=='free')return
         if(index===0||this.album.visited.has(index)){this.visit(index);return}
-        if(this.mode!=='loop')this.startLoop(this.mode==='ground'?(this.nearStop??this.nearestStop()):this.city)
+        if(this.mode!=='loop')this.startLoop(true)
         this.nextCity=index;this.choosePilot(true);this.showStrip()
     }
     openAtlas(){
@@ -244,14 +251,14 @@ export class BirthdayFlight {
             pin.disabled=this.kind==='race'
             pin.setAttribute('aria-label',s.name);pins.append(pin)
         })
-        const p=map.worldToMap(this.mode==='ground'?game.player.position:this.place)
+        const p=map.worldToMap(this.place)
         pen.beginPath();pen.arc(p.x*size,p.y*size,10,0,Math.PI*2);pen.strokeStyle='#fff6de';pen.lineWidth=3;pen.stroke()
     }
     visitBuilding(item,name){
         const pos=item.position
         const ray=new this.game.RAPIER.Ray({x:pos.x,y:24,z:pos.y},{x:0,y:-1,z:0})
         const hit=this.game.world.floor.physical.colliders[0].castRay(ray,50,true)
-        this.kind='free';this.site=item;this.siteName=name
+        this.kind='free';this.auto=false;this.speed=0;this.site=item;this.siteName=name
         this.clearStars();this.mode='site';this.place.set(pos.x,Math.max(0,hit>=0?24-hit:0)+1.04,pos.y+1.35)
         this.u=this.track.closest(this.place);this.returning=false
         this.city=this.nearestStop()
@@ -264,7 +271,7 @@ export class BirthdayFlight {
     }
     visit(index){
         if(index!==0&&!this.album.visited.has(index))return
-        this.kind='free';this.clearStars();this.setDocked(index);this.mode='visit'
+        this.kind='free';this.auto=false;this.clearStars();this.setDocked(index);this.mode='visit'
         this.frameParked()
         this.showStrip();this.updateNearby()
     }
@@ -326,14 +333,14 @@ export class BirthdayFlight {
         this.landmarks[index].userData.activate()
         this.tell((first&&this.saved.size===6?phrase+' ':'')+birthdayStops[index].line)
     }
-    tell(text){
+    tell(text,duration=4000){
         const toast=$('tower-message');toast.textContent=text;toast.hidden=false
-        clearTimeout(this.messageTimeout);this.messageTimeout=setTimeout(()=>{toast.hidden=true},4000)
+        clearTimeout(this.messageTimeout);this.messageTimeout=setTimeout(()=>{toast.hidden=true},duration)
     }
     updateNearby(){
         if(!this.kind||$('flight-strip').hidden)return
-        if(!['site','ground'].includes(this.mode)){this.nearWord=null;return}
-        const position=this.mode==='ground'?this.game.player.position:this.place
+        if(this.mode!=='site'){this.nearWord=null;return}
+        const position=this.place
         let distance=6.7
         this.nearWord=null
         this.words.items.forEach((w,i)=>{
@@ -342,18 +349,7 @@ export class BirthdayFlight {
         })
         const native=this.mode==='site'?this.site:this.game.interactivePoints.activeItem
         const caption=this.nearWord!==null?'Tocar '+this.words.items[this.nearWord].data.word:native?.caption
-        if(this.mode==='ground'){
-            const index=this.stops.findIndex((s,i)=>{
-                const p=this.track.getPointAt(s.u)
-                const onApron=Math.hypot(p.x-position.x,p.z-position.z)<8&&Math.abs(p.y+1.04-position.y)<3.2
-                return onApron||this.nearWord===i
-            })
-            this.nearStop=index<0?null:index
-            this.album.arrive(this.nearStop)
-            this.refreshStrip()
-        }
         const node=$('use-nearby')
-        if(this.mode==='ground'&&this.nearStop!==null){node.hidden=true;return}
         if(node.hidden!==!caption)node.hidden=!caption
         if(caption&&node.textContent!==caption)node.textContent=caption
     }
@@ -375,10 +371,6 @@ export class BirthdayFlight {
         const option=(label,fn)=>button(label,()=>{menu.close();fn()})
         const actions=[]
         $('current-game').textContent=this.kind==='free'?'Vuelo libre · Explora sin reloj.':'Contrarreloj · El reloj está en pausa.'
-        if(this.kind==='free'&&['visit','site'].includes(this.mode))
-            actions.push(option('Rodar por tierra',()=>this.freeTaxi()))
-        if(this.mode==='flying'||this.mode==='loop')
-            actions.push(option('Volver a la pista',()=>this.rejoin()))
         if(this.kind==='race')actions.push(option(this.mode==='result'?'Pasar a vuelo libre':'Salir de la carrera',()=>this.visit(this.city)))
         else actions.push(option('Empezar contrarreloj',()=>this.launchChallenge()))
         rows.replaceChildren(...actions)
@@ -391,7 +383,7 @@ export class BirthdayFlight {
         const p=this.track.getPointAt(this.u),t=this.track.getTangentAt(this.u)
         this.heading=index===0?-this.game.respawns.getDefault().rotation:Math.atan2(t.z,t.x)
         this.place.copy(p);this.place.y+=1.04
-        this.attitude.reset(this.heading);this.boosting=false;this.aim=null;this.nearStop=null
+        this.attitude.reset(this.heading);this.speed=0;this.boosting=false;this.aim=null
         $('race-boost').setAttribute('aria-pressed','false')
         $('race-boost').textContent='Acelerar'
         this.body.setBodyType(this.game.RAPIER.RigidBodyType.KinematicPositionBased,true)
@@ -403,6 +395,7 @@ export class BirthdayFlight {
         this.game.view.focusPoint.isTracking=true
     }
     panel(tag,title,text,actions) {
+        $('touch-flight').hidden=true
         $('flight-strip').hidden=true;$('mail-panel').hidden=false
         $('mail-panel').dataset.screen=this.mode
         $('tower-message').hidden=true
@@ -411,13 +404,16 @@ export class BirthdayFlight {
         $('mail-title').focus({preventScroll:true})
     }
     launchChallenge(){
-        this.kind='race';this.clearStars();this.setDocked(0);this.mode='ready';this.flightTime=0;this.collected=0
-        this.frameParked()
-        this.showStrip()
+        this.kind='race';this.clearStars();this.city=0;this.flightTime=0;this.collected=0
+        this.depart(true)
         this.tell('Llega a Tenerife en un minuto. Sigue las estrellas y pulsa «Acelerar» para ganar tiempo.')
     }
     choosePilot(auto) {
-        if(this.returning&&!auto)return
+        if(!auto){
+            this.returning=false;this.boosting=false
+            $('race-boost').setAttribute('aria-pressed','false');$('race-boost').textContent='Acelerar'
+        }
+        this.game.view.focusPoint.isTracking=true
         this.auto=auto;this.aim=null;this.joinU=null
         if(auto){
             const lo=this.mode==='loop'?0:this.stops[this.city].u
@@ -430,15 +426,13 @@ export class BirthdayFlight {
         this.refreshStrip()
     }
     rejoin(){
-        if(this.mode==='ground'||this.mode==='site'){
-            this.startLoop(this.city)
-        }else if(this.mode==='flying'||this.mode==='loop'){
+        if(this.mode==='flying'||this.mode==='loop'){
             this.choosePilot(true);this.game.view.focusPoint.isTracking=true
         }
     }
     depart(auto){
         this.setDocked(this.city)
-        this.mode='flying';this.nextCity=this.city+1;this.cruiseAge=0;this.speed=3;this.choosePilot(auto)
+        this.mode='flying';this.nextCity=this.city+1;this.cruiseAge=0;this.travelled=0;this.choosePilot(auto)
         $('tower-message').hidden=true
         this.prepareLegStars()
         $('mail-panel').hidden=true;$('flight-strip').hidden=false
@@ -451,31 +445,29 @@ export class BirthdayFlight {
     }
     refreshStrip(){
         const racing=this.kind==='race'
-        const key=[this.kind,this.mode,this.city,this.nextCity,this.nearStop,this.auto,this.returning,Math.floor(this.flightTime),this.collected,this.siteName].join('/')
+        const key=[this.kind,this.mode,this.city,this.nextCity,this.auto,this.returning,Math.floor(this.flightTime),this.collected,this.siteName].join('/')
         if(this.stripKey===key)return
         this.stripKey=key
         $('flight-options').hidden=$('mailbox').hidden=!this.kind
         $('mailbox').disabled=this.mode==='landing'
         const moving=this.mode==='loop'||this.mode==='flying'
-        const atCity=['visit','ready','arrived'].includes(this.mode)
-        const taxi=this.mode==='ground'
+        const atCity=['visit','arrived'].includes(this.mode)
         const label=racing?'Contrarreloj':'Vuelo libre'
-        let name=this.stops[this.city].name, status=label, action='Despegar'
+        let name=this.stops[this.city].name, status=label, action='Piloto automático'
         if(moving){
-            name=(this.returning?'Volviendo a pista':'A '+this.stops[this.nextCity].name)
+            name=this.auto?'A '+this.stops[this.nextCity].name:(racing?'A '+this.stops[this.nextCity].name:'A los mandos')
             status=racing?formatTime(this.flightTime)+' / 1:00 · ★ '+this.collected:label
-            action=this.auto?'Pilotar':'Seguir pista'
+            action=this.auto?'Tomar los mandos':'Piloto automático'
         }else if(this.mode==='landing'){
             name='Aterrizando';status=this.stops[this.nextCity].name
         }else if(this.mode==='arrived'){
             action='Responder'
-        }else if(taxi){
-            name=this.nearStop===null?'En tierra':this.stops[this.nearStop].name
         }else if(this.mode==='site')name=this.siteName
         $('destination').textContent=name
         $('instruments').textContent=status
-        $('pilot-toggle').hidden=!(moving||atCity||taxi||this.mode==='site')
+        $('pilot-toggle').hidden=!(moving||atCity||this.mode==='site')
         $('pilot-toggle').textContent=action
+        $('touch-flight').hidden=this.auto||!['visit','site','loop','flying'].includes(this.mode)
         $('race-boost').hidden=!(moving&&racing)
         $('use-nearby').hidden=true
     }
@@ -528,10 +520,11 @@ export class BirthdayFlight {
     }
     step(dt){
         if(!this.kind||dt<=0||this.paused())return
-        if(this.mode==='ground'){
-            if(Math.hypot(this.game.player.position.x,this.game.player.position.z)>116)this.visit(this.city)
-            return
-        }
+        const inputs=this.game.inputs
+        const action=n=>this.held.has(n)||inputs.actions.get(n)?.active
+        if(this.kind==='free'&&(this.mode==='visit'||this.mode==='site') &&
+            (action('forward')||action('left')||action('right')))
+            this.startLoop(false)
         if(this.mode==='landing'){
             this.landAge+=dt
             if(this.kind==='race')this.flightTime+=dt
@@ -543,6 +536,7 @@ export class BirthdayFlight {
                 this.setDocked(this.nextCity);this.clearStars()
                 this.album.arrive(this.city)
                 this.mode=this.kind==='race'?'arrived':'visit'
+                this.auto=false
                 this.updatePostcard();this.frameParked();this.showStrip()
                 if(this.city>0&&!this.album.read.has(this.city))this.tell('Has llegado a '+this.stops[this.city].name+'. Toca el monumento o la carta para leerla.')
             }
@@ -552,15 +546,15 @@ export class BirthdayFlight {
         const loop=this.mode==='loop'
         if(!loop)this.flightTime+=dt
         this.cruiseAge+=dt
-        const inputs=this.game.inputs,action=n=>inputs.actions.get(n)?.active
         const steering=(action('right')?1:0)-(action('left')?1:0)
         const touch=inputs.nipple.active&&inputs.pointer.touches.length===1&&inputs.nipple.progress>.075
-        if(this.auto&&!this.returning&&(touch||steering))this.choosePilot(false)
-        const fast=(this.boosting&&!loop)||action('boost')||action('forward')
-        const targetSpeed=action('backward')?5:fast?18:this.auto?10.5:14.1
-        this.speed=THREE.MathUtils.damp(this.speed,targetSpeed,2.3,dt)
+        this.speed=flightSpeed(this.speed,{
+            automatic:this.auto, race:!loop, throttle:action('forward')||(!loop&&this.boosting),
+            brake:!this.auto&&action('backward'), boost:this.boosting||action('boost')||(this.auto&&action('forward'))
+        },dt)
         const speed=this.speed
-        const airborne=THREE.MathUtils.smoothstep(this.cruiseAge,.45,2.05)
+        this.travelled+=dt*speed
+        const airborne=THREE.MathUtils.smoothstep(this.travelled,2,12)
         const maxRate=1.1+1.35*airborne
         const advance=dt*speed/this.track.length
         const end=this.stops[this.nextCity].u,begin=loop?0:this.stops[this.city].u
@@ -592,13 +586,17 @@ export class BirthdayFlight {
             }else{
                 this.place.x+=Math.cos(this.heading)*speed*dt
                 this.place.z+=Math.sin(this.heading)*speed*dt
+                if(loop){
+                    this.place.x=clamp(this.place.x,-96,96)
+                    this.place.z=clamp(this.place.z,-96,96)
+                }
             }
             this.u=this.track.closest(this.place,begin,loop?1:end,1.04+1.75*airborne)
             const lane=this.track.getPointAt(this.u),offRoad=Math.hypot(lane.x-this.place.x,lane.z-this.place.z)
             if(this.auto&&this.joinU!==null){
                 const p=this.track.getPointAt(this.joinU)
                 if(Math.hypot(p.x-this.place.x,p.z-this.place.z)<1.05){this.u=this.joinU;this.joinU=null;this.returning=false}
-            }else if(Math.max(Math.abs(this.place.x),Math.abs(this.place.z))>96||(!loop&&offRoad>23)){
+            }else if(!loop&&(Math.max(Math.abs(this.place.x),Math.abs(this.place.z))>96||offRoad>23)){
                 this.rejoin();this.returning=this.joinU!==null
             }
         }
@@ -658,23 +656,20 @@ export class BirthdayFlight {
             'Tiempo '+formatTime(this.flightTime)+' · Récord '+formatTime(this.record)+' · '+this.collected+'/36 estrellas. Tu pandilla te espera a la salida de Tenerife. Han aparcado en llegadas y ya les están pitando.',
             [button('Intentar otra vez',()=>this.launchChallenge()),button('Vuelo libre',()=>this.visit(this.city))])
     }
-    startLoop(index=this.city){
-        const rolling=this.mode==='ground',fromSite=this.mode==='site'
+    startLoop(auto){
+        const index=this.city
         this.kind='free';this.clearStars()
-        if(rolling||fromSite){
+        if(this.mode==='site'){
             this.place.copy(this.body.translation())
-            this.heading=rolling?this.attitude.heading:this.heading
-            if(!rolling)this.attitude.reset(this.heading)
-            this.city=index;this.returning=false
+            this.attitude.reset(this.heading);this.returning=false
             this.body.setBodyType(this.game.RAPIER.RigidBodyType.KinematicPositionBased,true)
             this.body.setEnabledRotations(true,true,true,true)
             this.body.setNextKinematicTranslation(this.place)
         }else this.setDocked(index)
         this.mode='loop';this.nextCity=(index+1)%this.stops.length
-        this.speed=rolling?Math.max(2,Math.min(10,this.game.physicalVehicle.xzSpeed)):3
-        this.cruiseAge=0;this.leftDeparture=false
+        this.speed=0;this.cruiseAge=0;this.travelled=0;this.leftDeparture=false
         this.dockFocus=null;this.setViewAngle(25);this.game.view.focusPoint.isTracking=true
-        this.choosePilot(!rolling)
+        this.choosePilot(auto)
         this.showStrip()
     }
     nearestStop(){
@@ -690,19 +685,5 @@ export class BirthdayFlight {
         if(!this.leftDeparture&&Math.hypot(origin.x-this.place.x,origin.z-this.place.z)>8)this.leftDeparture=true
         const index=this.nearestStop()
         return index!==this.city||this.leftDeparture?index:null
-    }
-    freeTaxi(){
-        if(this.kind!=='free')return
-        if(this.mode==='loop'){
-            this.setDocked(this.nearestStop())
-        }
-        this.attitude.reset(this.heading);this.nearStop=null;this.dockFocus=null
-        this.setViewAngle(25);this.game.view.focusPoint.isTracking=true
-        // Keep the chassis upright on its landing gear while retaining yaw and collisions.
-        this.body.setBodyType(this.game.RAPIER.RigidBodyType.Dynamic,true)
-        this.body.setEnabledRotations(false,true,false,true)
-        this.body.setLinvel({x:0,y:0,z:0},true)
-        this.body.setAngvel({x:0,y:0,z:0},true)
-        this.mode='ground';this.showStrip();this.updateNearby()
     }
 }

@@ -20,6 +20,7 @@ export default class Keyboard
         // Key down event
         addEventListener('keydown', (_event) =>
         {
+            if(_event.repeat || document.querySelector('dialog[open]')) return
             // On input, but not Escape key
             if(document.activeElement.matches('input, textarea, [contenteditable]') && _event.code !== 'Escape')
                 return
