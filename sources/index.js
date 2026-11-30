@@ -3,6 +3,8 @@ import { Game } from './Game/Game.js'
 import consoleLog from './data/consoleLog.js'
 import { birthdayCardCities, openBirthdayCard, setCardPreview } from './Game/BirthdayCards.js'
 import { DestinationAlbum } from './Game/DestinationAlbum.js'
+import { openGame, gameNames } from './Game/TerminalGames.js'
+import { openScores } from './Game/Scoreboard.js'
 
 if(import.meta.env.VITE_LOG)
     console.log(
@@ -30,7 +32,8 @@ game.ready.catch(error => {
     mapButton.hidden=false
     mapButton.onclick=()=>{
         document.getElementById('sector-map').hidden=true
-        map.querySelector('details').hidden=true
+        map.querySelector('details').hidden=false
+        document.getElementById('place-items').replaceChildren(...Object.entries(gameNames).map(([id,name])=>action(name,()=>{map.close();openGame(id)})),action('Tablón de récords',()=>{map.close();openScores()}))
         document.getElementById('atlas-note').textContent='Elige una escala del viaje en postales.'
         document.getElementById('album-items').replaceChildren(...birthdayCardCities.map((city,i)=>
             action(city,()=>{map.close();arrive(i)})))

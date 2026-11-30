@@ -1,0 +1,8 @@
+name = "el-hangar-de-ayushi"
+pages_build_output_dir = "../../dist"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "SCORES"
+database_name = "ayushi-records"
+database_id = "3e49fa63-be98-43f8-8f4e-fe01059626d5"

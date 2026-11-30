@@ -8,6 +8,10 @@ import { openBirthdayCard, setCardPreview, prepareCard } from './BirthdayCards.j
 import { DestinationAlbum } from './DestinationAlbum.js'
 import { FlightAttitude, angleDifference } from './FlightAttitude.js'
 import { FlightNavigation } from './FlightNavigation.js'
+import { InteractivePoints } from './InteractivePoints.js'
+import { facilities, placePins } from './AirfieldMap.js'
+import { gameNames, openGame } from './TerminalGames.js'
+import { finishScore, openScores } from './Scoreboard.js'
 import { flightSpeed } from './FlightSpeed.js'
 import { approachLength, cruiseHeight, flightLift, manualApproachDistance, parkedHeight } from './FlightProfile.js'
 
@@ -91,6 +95,11 @@ export class BirthdayFlight {
             ...this.words.items.map(word=>word.footprint)
         ])
         this.prepareStars();this.controls()
+        this.places=facilities.flatMap(([name,caption,short])=>{
+            const item=game.interactivePoints.items.find(item=>item.caption===caption)
+            return item?[{name,short,item}]:[]
+        })
+        new ResizeObserver(()=>{if($('mail-album').open)this.drawMap()}).observe($('sector-map'))
         this.setDocked(0);this.mode='intro'
         // Player intent is available after priority 1, before Rapier steps at priority 3.
         game.ticker.events.on('tick',()=>this.step(game.ticker.delta),2)
@@ -161,10 +170,20 @@ export class BirthdayFlight {
         }
         this.navigation=new FlightNavigation(this,e=>{
             const rect=aimRay(e)
-            const hit=ray.intersectObjects(this.cityTargets,false)[0]
+            let nearest=null,limit=(e.pointerType==='touch'?19:10)**2
+            for(const item of this.game.interactivePoints.items){
+                if(!item.placeAction || item.state===InteractivePoints.STATE_HIDDEN)continue
+                const pos=this.postProjection.copy(item.intersect.shape.center).project(this.game.view.camera)
+                if(Math.abs(pos.z)>1)continue
+                const delta=((pos.x+1)*rect.width*.5+rect.left-e.clientX)**2+((1-pos.y)*rect.height*.5+rect.top-e.clientY)**2
+                if(delta<limit){limit=delta;nearest=item}
+            }
+            if(nearest)return nearest
+            const hit=ray.intersectObjects(this.cityTargets,false).find(entry=>entry.object.visible)
             return hit?.object.userData.destinationIndex??this.words.cityNearTap(e.clientX,e.clientY,rect,this.game.view.camera,e.pointerType==='touch'?22:9)
         },(e,city)=>{
             if(document.querySelector('dialog[open]'))return
+            if(city?.interact){city.interact();return}
             if(city!==null){this.touchWord(city);return}
             if(!this.navigation.following||e.pointerType!=='mouse'||this.auto||!['visit','site','flying','loop'].includes(this.mode)||this.game.rayCursor.isAnyIntersecting)return
             aimRay(e)
@@ -234,8 +253,9 @@ export class BirthdayFlight {
         const dialog=$('mail-album'),rows=$('album-items')
         if(!this.kind||dialog.open)return
         const racing=this.kind==='race'
-        $('atlas-note').textContent=racing?'Reloj en pausa. Sigue las estrellas hasta la próxima escala.':'Toca una ciudad para llevar allí el avión y explorarla.'
+        $('atlas-note').textContent=racing?'Reloj en pausa. Sigue las estrellas hasta la próxima escala.':'Toca un aeropuerto o un número para ir allí. Los números señalan los rincones del aeródromo.'
         rows.replaceChildren()
+        dialog.showModal()
         this.drawMap()
         this.stops.forEach((s,i)=>{
             const b=button('',()=>{dialog.close();this.selectStop(i)})
@@ -247,12 +267,13 @@ export class BirthdayFlight {
         $('atlas-phrase').textContent='Cartas leídas · '+this.album.read.size+' de 5'
         const places=$('place-items');places.replaceChildren()
         places.closest('details').hidden=racing
-        const facilities=[['Letras de Ayushi','Tocar'],['Mosaico de estrellas','Mirar entre bastidores'],['Horno de galletas','Sacar una galleta'],['Bolera','Mover las barreras'],['Laboratorio','Ensayar el confeti'],['Máquina del tiempo','Adelantar el cielo'],['Gramola','Tocar la gramola']]
-        for(const [name,caption] of facilities){
-            const item=this.game.interactivePoints.items.find(p=>p.caption===caption)
-            if(item)places.append(button(name,()=>{dialog.close();this.visitBuilding(item,name)}))
-        }
-        dialog.showModal()
+        this.places.forEach((place,i)=>places.append(button((i+1)+' · '+place.name,()=>this.selectPlace(place))))
+    }
+    selectPlace({item,name}){
+        if(this.kind!=='free')return
+        $('mail-album').close()
+        this.visitBuilding(item,name)
+        if(Object.hasOwn(gameNames,item.placeAction)||item.placeAction==='bowling')item.interact()
     }
     drawMap(){
         const game=this.game,map=game.map,route=$('sector-route'),pen=route.getContext('2d'),size=route.width
@@ -266,18 +287,20 @@ export class BirthdayFlight {
         })
         pen.lineJoin='round';pen.setLineDash([]);pen.strokeStyle='#382e49cc';pen.lineWidth=7;pen.stroke()
         pen.setLineDash([8,5]);pen.strokeStyle='#ffe1a4';pen.lineWidth=3;pen.stroke();pen.setLineDash([])
-        const pins=$('sector-pins');pins.replaceChildren()
-        this.stops.forEach((s,i)=>{
-            const pin=button(s.code,()=>{$('mail-album').close();this.selectStop(i)})
+        const pins=this.stops.map((s,i)=>{
             const {x,y}=map.worldToMap(this.track.getPointAt(s.u))
-            pin.style.left=(x*100)+'%';pin.style.top=(y*100)+'%'
-            pin.disabled=this.kind==='race'
-            pin.setAttribute('aria-label',s.name);pins.append(pin)
+            return {x,y,name:s.name,label:s.code,disabled:this.kind==='race',go:()=>{$('mail-album').close();this.selectStop(i)}}
         })
+        if(this.kind==='free')this.places.forEach((place,i)=>{
+            const {x,y}=map.worldToMap(place.item.intersect.shape.center)
+            pins.push({x,y,name:place.name,label:String(i+1),poi:true,go:()=>this.selectPlace(place)})
+        })
+        placePins($('sector-map'),$('sector-pins'),pen,pins)
         const p=map.worldToMap(this.place)
         pen.beginPath();pen.arc(p.x*size,p.y*size,10,0,Math.PI*2);pen.strokeStyle='#fff6de';pen.lineWidth=3;pen.stroke()
     }
     visitBuilding(item,name){
+        this.game.world.areas.bowling.match.leave(false)
         this.navigation.overview()
         const pos=item.position
         const ray=new this.game.RAPIER.Ray({x:pos.x,y:24,z:pos.y},{x:0,y:-1,z:0})
@@ -295,6 +318,7 @@ export class BirthdayFlight {
     }
     visit(index){
         if(index!==0&&!this.album.visited.has(index))return
+        this.game.world.areas.bowling.match.leave(false)
         this.kind='free';this.auto=false;this.clearStars();this.setDocked(index);this.mode='visit'
         this.frameParked()
         this.showStrip();this.updateNearby()
@@ -372,6 +396,7 @@ export class BirthdayFlight {
             if(d<distance){distance=d;this.nearWord=i}
         })
         const native=this.mode==='site'?this.site:this.game.interactivePoints.activeItem
+        if(this.site?.placeAction)this.nearWord=null
         const caption=this.nearWord!==null?this.words.items[this.nearWord].data.action:native?.caption
         const node=$('use-nearby')
         if(node.hidden!==!caption)node.hidden=!caption
@@ -380,7 +405,9 @@ export class BirthdayFlight {
     usePlace(place,original,position){
         if(!this.kind||document.querySelector('dialog[open]'))return
         const [,action,line]=place
-        if(action==='atlas')this.openAtlas()
+        if(Object.hasOwn(gameNames,action))openGame(action)
+        else if(action==='bowling'&&this.kind==='free')this.game.world.areas.bowling.match.enter()
+        else if(action==='atlas')this.openAtlas()
         else if(action==='help')this.flightMenu()
         else if(action==='race'){if(this.kind!=='race')this.launchChallenge()}
         else if(action==='sky'){$('sun-toggle').click();this.tell('La torre cambia la luz del aeródromo. '+$('sun-toggle').textContent+'.')}
@@ -397,6 +424,7 @@ export class BirthdayFlight {
         $('current-game').textContent=this.kind==='free'?'Vuelo libre · Explora sin reloj.':'Contrarreloj · El reloj está en pausa.'
         if(this.kind==='race')actions.push(option(this.mode==='result'?'Pasar a vuelo libre':'Salir de la carrera',()=>this.visit(this.city)))
         else actions.push(option('Empezar contrarreloj',()=>this.launchChallenge()))
+        actions.push(option('Tablón de récords',()=>openScores()))
         rows.replaceChildren(...actions)
         if(!menu.open)menu.showModal()
     }
@@ -429,6 +457,7 @@ export class BirthdayFlight {
         $('mail-title').focus({preventScroll:true})
     }
     launchChallenge(){
+        this.game.world.areas.bowling.match.leave(false)
         this.navigation.overview()
         this.kind='race';this.clearStars();this.city=0;this.flightTime=0;this.collected=0
         this.depart(true)
@@ -714,8 +743,9 @@ export class BirthdayFlight {
         if(!this.record||this.flightTime<this.record){this.record=this.flightTime;save('ayushi-hangar-palabras-record',this.record)}
         this.game.world.confetti.pop(this.words.items[5].center,5,7)
         this.panel('UA 2911 · '+(won?'CONTRARRELOJ SUPERADA':'RUTA COMPLETADA')+' · '+'★'.repeat(awards)+'☆'.repeat(3-awards),phrase,
-            'Tiempo '+formatTime(this.flightTime)+' · Récord '+formatTime(this.record)+' · '+this.collected+'/36 estrellas. Tu pandilla te espera a la salida de Tenerife. Han aparcado en llegadas y ya les están pitando.',
-            [button('Intentar otra vez',()=>this.launchChallenge()),button('Vuelo libre',()=>this.visit(this.city))])
+            'Tiempo '+formatTime(this.flightTime)+' · Tu récord '+formatTime(this.record)+' · '+this.collected+'/36 estrellas.',
+            [button('Intentar otra vez',()=>this.launchChallenge()),button('Vuelo libre',()=>this.visit(this.city)),button('Tablón de récords',()=>openScores())])
+        finishScore('flight',Math.round(this.flightTime*1000),this.collected)
     }
     startLoop(auto,destination=(this.city+1)%this.stops.length){
         const index=this.city

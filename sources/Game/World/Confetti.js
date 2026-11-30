@@ -20,8 +20,8 @@ export class Confetti
         }
 
         this.pool = []
-        this.poolSize = 4
-        this.count = 500
+        this.poolSize = 5
+        this.count = 384
         this.geometry = new THREE.PlaneGeometry(0.1, 0.2)
 
         this.colorsUniform = uniformArray([

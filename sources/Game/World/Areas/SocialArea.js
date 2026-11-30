@@ -5,6 +5,7 @@ import socialData from '../../../data/social.js'
 import { InstancedGroup } from '../../InstancedGroup.js'
 import { Area } from './Area.js'
 import { View } from '../../View.js'
+import { addPlazaSigns } from '../PlazaSigns.js'
 
 export class SocialArea extends Area
 {
@@ -27,6 +28,7 @@ export class SocialArea extends Area
         this.setFans()
         this.setOnlyFans()
         this.setStatue()
+        addPlazaSigns(this)
         // this.setFWA()
         this.setAchievement()
     }

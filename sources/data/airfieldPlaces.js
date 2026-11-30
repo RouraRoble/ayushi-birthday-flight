@@ -1,18 +1,19 @@
 // Keys are the native Folio landmarks. Their triggers and three-dimensional signs stay in place.
 export const airfieldPlaces = {
-    'Map': ['Ver el plano', 'atlas'],
-    'Controls': ['Escuela de vuelo', 'help'],
+    'Map': ['Ordenar las maletas', 'puzzle'],
+    'Controls': ['Tres en raya', 'noughts'],
     'Start race!': ['Contrarreloj UA 2911', 'race'],
     'Achievements': ['Libro de vuelo', 'atlas'],
-    'Projects': ['Panel de destinos', 'atlas'],
+    'Projects': ['Calcular la salida', 'sums'],
     'Accept cookie': ['Sacar una galleta', 'original', 'Una galleta recién salida del horno. La torre la ha clasificado como equipaje de mano.'],
     'Restart': ['Plantar los bolos', 'original', 'Bolos en pie. La torre confirma diez pasajeros de madera.'],
     'Bumpers': ['Mover las barreras', 'original', 'La bolera ha cambiado de configuración. Prueba con la bola.'],
+    'Bowling': ['Lanzar la bola', 'bowling'],
     'Change song': ['Tocar la gramola', 'original'],
     'OnlyFans': ['Encender los ventiladores', 'original', 'Viento a favor, cortesía del club de ventiladores.'],
     'Time Machine': ['Adelantar el cielo', 'sky'],
     'Behind the scene': ['Mirar entre bastidores', 'sky'],
-    'Res(e)t': ['Soplar las velas', 'confetti', 'Las velas de la hoguera han presentado una queja por exceso de cumpleaños.'],
+    'Res(e)t': ['Avisos de megafonía', 'bulletin'],
     'Lab': ['Ensayar el confeti', 'confetti', 'Ensayo del laboratorio: cien por cien de probabilidades de papelitos.'],
     'X': ['Frecuencia de Barcelona', 'radio', 'Barcelona llama a la capitana Kanda. Tu silla de ventanilla sigue reservada.'],
     'Bluesky': ['Parte del cielo', 'sky'],
@@ -21,5 +22,6 @@ export const airfieldPlaces = {
     'Twitch': ['Pedir una canción', 'music'],
     'GitHub': ['Prueba del taller', 'confetti', 'El taller le ha puesto confeti al motor. Nadie recuerda quién firmó la orden.'],
     'LinkedIn': ['Sala de tripulación', 'radio', 'Requisito para el ascenso a capitana: compartir tarta. La tripulación acepta pruebas.'],
-    'Discord': ['Llamar a la pandilla', 'radio', 'Tu pandilla confirma asistencia. Nadie ha sabido plegar el mapa.']
+    'Discord': ['Discord · Canal de torre', 'radio', 'Torre a cabina. Se te oye perfectamente. Llevas tres minutos hablando con la cafetera.'],
+    'Google': ['Google · Buscar la puerta', 'radio', 'Resultado de búsqueda para «puerta más cercana»: la que acaba de cerrar.']
 }

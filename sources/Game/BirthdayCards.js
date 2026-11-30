@@ -6,9 +6,9 @@ const cards = [
         art: 'Una paloma con corona de papel lleva un sobre sobre un buzón rojo de Londres.',
         message: [
             'Ayushi, acaba de salir el sol en Westminster. La luz que te da en la cara salió de la superficie del Sol hace unos ocho minutos. Mientras tú decidías si sacar el paraguas, ese rayo ya venía de camino.',
-            'Si alguna vez cruzamos ese puente y el Támesis se pone de plata, recuérdame que me pare a mirarlo contigo. Ya sé que viene nuestro autobús. El siguiente también tiene piso de arriba.'
+            'Esta noche, si se ve la Luna desde el puente, prueba a mirarla justo cuando el Big Ben dé la hora. La luz de la Luna también llega tarde, aunque solo por un segundo y pico. Bastante puntual para alguien que viene de tan lejos.'
         ],
-        farewell: 'Te guardo el asiento de delante.', source:['La luz en viaje · NASA','https://www.grc.nasa.gov/WWW/k-12/Numbers/Math/Mathematical_Thinking/seeing_the_earth_moon.htm'], paper: '#e9eff1', ink: '#273e4a'
+        farewell: 'P. D. El paraguas sigue siendo buena idea.', source:['La luz en viaje · NASA','https://www.grc.nasa.gov/WWW/k-12/Numbers/Math/Mathematical_Thinking/seeing_the_earth_moon.htm'], paper: '#e9eff1', ink: '#273e4a'
     },
     {
         city: 'Bilbao', imprint: 'Bilbao • Euskal Herria', theme: 'bilbao', title: 'Under your wing',
@@ -16,9 +16,9 @@ const cards = [
         art: 'Puppy, el terrier de flores, luce un lazo rojo delante del Guggenheim de Bilbao.',
         message: [
             'En la próxima servilleta del aeropuerto, dibuja un ala y escribe debajo L = ½ ρ V² S Cₗ. Fíjate en ese dos pequeñito. Si doblas la velocidad del aire respecto al ala y mantienes lo demás igual, la sustentación se multiplica por cuatro.',
-            'Me hace ilusión imaginarte explicándoselo a alguien en la puerta de embarque. Una persona mira un avión y ve el número de su vuelo. Se sienta a tu lado y acaba dibujando alas. Ojalá te toque a menudo alguien que también tenga una buena historia que contarte.'
+            'Elige ventanilla para el despegue de Bilbao, Yushi. Cuando las ruedas dejen la pista y la ría se convierta en un hilo, echa otro vistazo a tu dibujo. Hay ecuaciones que caben en una servilleta y pueden levantar un avión entero.'
         ],
-        farewell: 'P. D. Guarda la servilleta. Los buenos viajes dejan dibujos.', source:['La ecuación de sustentación · NASA','https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/lift-equation/'], paper: '#edf1db', ink: '#2d513d'
+        farewell: 'Buen vuelo, comandante. Guarda la servilleta.', source:['La ecuación de sustentación · NASA','https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/lift-equation/'], paper: '#edf1db', ink: '#2d513d'
     },
     {
         city: 'Agra, India', imprint: 'Agra • India', theme: 'agra', title: 'In your own time',
@@ -26,29 +26,29 @@ const cards = [
         art: 'Una vela de cumpleaños viaja en un barquito de papel ante el Taj Mahal y su reflejo.',
         message: [
             'Venus da la vuelta al Sol en unos 225 días terrestres. Girar una sola vez sobre su propio eje le lleva unos 243. Imagínate estrenar calendario y que aún te queden dieciocho días para terminar de darte la vuelta.',
-            'Yushi, he pensado en ti porque eres tan educada que casi te veo pidiéndole perdón al universo por entretenerte. La próxima vez que quieras quedarte un rato más en un sitio que te gusta, quédate. En mi reloj de pulsera siempre se puede poner la hora de Venus.'
+            'En Agra, date el gusto de esperar junto al estanque del Taj Mahal. Basta una onda para desmontar el palacio entero. Si te quedas un minuto, lo verás levantarse otra vez, cúpula por cúpula. ¿Que por qué has tardado tanto? Llevabas el reloj en hora de Venus.'
         ],
-        farewell: 'Escribe cuando te dé la vuelta.', source:['El giro de Venus · NASA','https://science.nasa.gov/venus/venus-facts/'], paper: '#fff0cf', ink: '#68422f'
+        farewell: 'Que siempre tengas tiempo para una segunda mirada.', source:['El giro de Venus · NASA','https://science.nasa.gov/venus/venus-facts/'], paper: '#fff0cf', ink: '#68422f'
     },
     {
         city: 'Nueva York', imprint: 'New York • USA', theme: 'newyork', title: 'The long way round',
         subtitle: 'An Atlantic crossing for Ayushi', inside: 'Un hilo sobre el Atlántico.',
         art: 'Un ratoncito de fiesta lleva una porción de pizza con una vela frente a Manhattan.',
         message: [
-            'Hazme un favor cuando encuentres un globo terráqueo. Sujeta un hilo en Londres, tira de él hasta Nueva York y mira por dónde pasa. Ese arco hacia el norte, tan aparatoso en el mapa del avión, es el camino más corto sobre una esfera.',
-            'La próxima vez que alguien te diga que estás dando un rodeo con tu vida, me ofrezco a sujetarte el otro extremo del hilo. Y si resulta que sí era un rodeo, mejor elige uno con buena librería. Te espero dentro.'
+            'Ayushi, la próxima vez que encuentres un globo terráqueo, tensa un hilo sobre su superficie entre Londres y Nueva York. Sigue el hilo con el dedo. Esa curva hacia el norte que parecía un rodeo en la pantalla del avión es el camino más corto sobre una esfera.',
+            'En Manhattan ya puedes doblar el mapa. Si en la acera de enfrente ves una librería abierta, cruza. El piloto tenía buenos motivos para ahorrarte millas. Tú tienes toda la tarde para gastarlas.'
         ],
-        farewell: 'Desde el otro lado del charco, tu pandilla.', source:['La ruta del círculo máximo · Smithsonian','https://timeandnavigation.si.edu/multimedia-asset/great-circle-route'], paper: '#25394c', ink: '#ffe3a2'
+        farewell: 'Buen paseo, Yushi.', source:['La ruta del círculo máximo · Smithsonian','https://timeandnavigation.si.edu/multimedia-asset/great-circle-route'], paper: '#25394c', ink: '#ffe3a2'
     },
     {
         city: 'Tenerife', imprint: 'Tenerife • Islas Canarias', theme: 'tenerife', title: 'Another sunrise',
-        subtitle: 'A note from the ground crew', inside: 'Quince amaneceres de margen.',
+        subtitle: 'First light over Tenerife', inside: 'Quince amaneceres de margen.',
         art: 'Un canario con gorrito sostiene un banderín ante el Teide, los pinos y el Atlántico.',
         message: [
             'Desde la Estación Espacial Internacional se pueden ver unos dieciséis amaneceres en veinticuatro horas. Si un astronauta se pierde el primero porque está preparando el café, en unos noventa minutos tiene otra oportunidad.',
-            'Aquí abajo solo nos toca uno al día. El de Tenerife me gustaría verlo contigo, Yushi. Tú eliges el sitio, yo pongo el despertador y llevo café para dos. Y si nos quedamos dormidos, te propongo un pacto muy terrestre. Nos quedamos un día más.'
+            'En Tenerife puedes hacer algo que al astronauta le cuesta bastante. Siéntate frente al Teide con una taza caliente y deja que el amanecer dure lo que tenga que durar. Y si un día se te pegan las sábanas, la isla te guarda sitio para mañana.'
         ],
-        farewell: 'Un abrazo desde tierra. Nos vemos en la próxima ventanilla.', source:['Amaneceres desde la estación · NASA','https://science.nasa.gov/earth/earth-observatory/space-station-sails-across-the-sun-146906/'], paper: '#d6ece3', ink: '#234c49'
+        farewell: 'Que te toque una buena ventanilla a la vuelta, Ayushi.', source:['Amaneceres desde la estación · NASA','https://science.nasa.gov/earth/earth-observatory/space-station-sails-across-the-sun-146906/'], paper: '#d6ece3', ink: '#234c49'
     }
 ]
 

@@ -89,4 +89,32 @@
 #sector-pins button::before{content:'';position:absolute;z-index:-1;inset:10px 2px;background:#34273eea;border:1px solid #fbe3ad;border-radius:9px}
 
 #sector-pins button:disabled{opacity:1;cursor:default}
+#sector-map{width:min(100%,380px);margin:9px auto}
+#sector-pins button{min-width:0;min-height:0}
+#sector-pins .poi-pin::before{inset:6px;background:#f7ca78;border:2px solid #513b48;border-radius:50%}
+#sector-pins .poi-pin{color:#34253c;text-shadow:none;font-size:13px}
+.arcade-dialog{padding:20px;max-width:418px}
+.arcade-dialog h2{padding-right:44px}
+.arcade-dialog button,.bowling-actions button,.bowling-exit{touch-action:manipulation}
+.arcade-dialog .arcade-close,.bowling-controls .bowling-exit{position:absolute;top:6px;right:6px;min-width:44px;height:44px;font:800 25px/1 Nunito,sans-serif;color:#4b3851;background:transparent;border:0}
+.tile-board{width:min(100%,282px);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px auto 8px;padding:9px;border:2px solid #493e4b;border-radius:14px;background:#483e50}
+.tile-board button,.empty-tile{aspect-ratio:1;min-height:44px;border-radius:8px;touch-action:manipulation}
+.arcade-dialog .carousel-board button{position:relative;align-self:end;height:85%;padding:2px 0 0;border:2px solid #3b514d;box-shadow:inset 0 -6px #0002;background:#8bbdb0;color:#223b3c;font:bold 32px/1 Georgia,serif;opacity:1}
+.arcade-dialog .carousel-board button::before{position:absolute;content:'';width:28%;height:12%;left:36%;bottom:100%;border:3px solid #d0be96;border-bottom:0;border-radius:4px 4px 0 0}
+.arcade-dialog .carousel-board button:enabled{background:#edbc77;border-color:#785537;color:#3f302e}
+.empty-tile{background:#302b38;box-shadow:inset 0 2px 5px #0003}
+.arcade-dialog .noughts-board button{padding:0;background:#f8e8cf;font:800 32px/1 Nunito,sans-serif;color:#9b897e;opacity:1}
+.noughts-board button[data-mark="×"]{color:#30665e}.noughts-board button[data-mark="○"]{color:#924f55}
+.game-actions,.score-tabs,.bowling-actions{display:flex;flex-wrap:wrap;gap:6px}
+.game-feedback{min-height:1.4em}
+.score-tabs button[aria-pressed=true],.bowling-actions button[aria-pressed=true]{background:#46364d;color:#fff1dc}
+.shared-scores{inset:max(10px,env(safe-area-inset-top)) 0 auto;margin:min(8dvh,42px) auto 0;max-height:calc(92dvh - 22px);min-height:min(270px,70dvh)}
+.score-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;margin:10px 0}
+.score-form label,.score-form small{grid-column:1/-1}
+.score-form input{box-sizing:border-box;min-width:0;min-height:44px;padding:7px;border:1px solid #8c786f;border-radius:7px;background:#fffaf1;color:#352a38;font:700 16px Nunito,sans-serif}
+.arcade-dialog .score-status,.arcade-dialog .your-score,.arcade-dialog .gate-problem{margin-top:14px}
+.score-table{list-style:none;margin:0;padding:0}.score-table li{display:grid;grid-template-columns:2ch minmax(0,1fr) auto;gap:8px;padding:7px 0;border-top:1px solid #caba9e;font-variant-numeric:tabular-nums}.score-table strong{overflow-wrap:anywhere}
+.bowling-controls{position:fixed;z-index:15;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(345px,calc(100% - 20px));padding:10px 13px;border:1px solid #b59c83;border-radius:10px;background:#fff0dbee;color:#382c3f;font:700 14px/1.25 Nunito,sans-serif}
+.bowling-controls strong{display:block;max-width:calc(100% - 32px);min-height:22px}.bowling-controls label{margin-right:10px}.bowling-controls input{width:calc(100% - 110px);height:30px;vertical-align:middle;accent-color:#5c4765}
+.bowling-actions button{min-height:44px;padding:5px 13px;border:1px solid #b29d86;border-radius:7px;background:#f4dfc4;color:#3e3042;font:800 14px Nunito,sans-serif}.bowling-actions button:first-child{background:#49374e;color:#fff1dc}
 #album-items button:disabled{cursor:default}

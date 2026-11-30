@@ -342,6 +342,7 @@ export class InteractivePoints
         const item = {}
         item.position = new THREE.Vector2(position.x, position.z)
         item.caption = text
+        item.placeAction = place?.[1]
         item.radius = 2.5
         item.interactCallback = place
             ? () => this.game.birthday?.usePlace(place, interactCallback, newPosition)

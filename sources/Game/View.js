@@ -189,7 +189,7 @@ export class View
         ]
 
         this.optimalArea.floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
-        this.optimalArea.screenCorners = [[1,-1],[-1,-1],[-1,1],[1,1]].map(([x,y]) => new THREE.Vector2(x*1.12,y*1.12))
+        this.optimalArea.screenCorners = [[1,-1],[-1,-1],[-1,1],[1,1]].map(([x,y]) => new THREE.Vector2(x*1.23,y*1.23))
         this.optimalArea.groundCorner = new THREE.Vector3()
 
         // // Helper
@@ -705,7 +705,7 @@ export class View
             const zoomSpeedRatio = smoothstep(focusPointSpeed, this.zoom.speedEdge.min, this.zoom.speedEdge.max)
             this.zoom.ratio = this.zoom.baseRatio
 
-            if(this.focusPoint.isTracking && this.game.quality.level === 0)
+            if(this.focusPoint.isTracking && this.game.quality.level === 0 && !this.game.birthday)
                 this.zoom.ratio += this.zoom.speedAmplitude * zoomSpeedRatio
 
             this.zoom.smoothedRatio = lerp(this.zoom.smoothedRatio, this.zoom.ratio, this.game.ticker.delta * 10)

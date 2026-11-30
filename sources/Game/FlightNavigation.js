@@ -29,12 +29,16 @@ export class FlightNavigation {
         }
         const down = e => {
             if (!flight.kind || e.button !== 0 || document.querySelector('dialog[open]')) return
+            const match=flight.game.world.areas.bowling.match
+            if(match.grab(e)){this.canvas.setPointerCapture(e.pointerId);return}
+            if(match.active)return
             const p = {x:e.clientX, y:e.clientY}
             pointers.set(e.pointerId, p)
             this.canvas.setPointerCapture(e.pointerId)
             candidate = pointers.size === 1 ? {...p, city:pick(e), threshold:e.pointerType === 'touch' ? 10 : 5} : null
         }
         const move = e => {
+            if(flight.game.world.areas.bowling.match.drag(e))return
             if (!pointers.has(e.pointerId)) return
             const previous = midpoint()
             pointers.set(e.pointerId, {x:e.clientX, y:e.clientY})
@@ -46,6 +50,7 @@ export class FlightNavigation {
                 this.view.zoom.baseRatio = THREE.MathUtils.clamp(this.view.zoom.baseRatio + (current.span-previous.span)*.005, 0, 1)
         }
         const end = e => {
+            if(flight.game.world.areas.bowling.match.release(e))return
             if (!pointers.has(e.pointerId)) return
             if (e.type === 'pointerup' && candidate && Math.hypot(e.clientX-candidate.x, e.clientY-candidate.y) < candidate.threshold)
                 tap(e, candidate.city)
@@ -81,12 +86,13 @@ export class FlightNavigation {
     }
 
     center() {
+        this.flight.game.world.areas.bowling.match.leave(true)
         this.centerOffset.copy(this.view.focusPoint.smoothedPosition).sub(this.flight.game.physicalVehicle.position)
         this.button.classList.remove('away')
         this.following = this.planeCentered = this.centering = true
         this.bearing = -Math.PI/2 - this.flight.heading
         this.flight.setViewAngle(25)
-        this.view.zoom.baseRatio = 0
+        this.view.zoom.baseRatio = .5
     }
 
     overview() {
@@ -103,6 +109,10 @@ export class FlightNavigation {
         focus.isTracking = this.following
         const target = (!this.planeCentered && this.flight.dockFocus) || this.flight.game.physicalVehicle.position
         focus.trackedPosition.copy(target)
+        const lift = this.flight.clearance
+        if (!this.flight.dockFocus && !this.planeCentered) focus.trackedPosition.y -= lift * .22
+        const blur = this.flight.game.rendering.cheapDOFPass
+        if (blur) blur.amount.value = .003 * (1 - THREE.MathUtils.smoothstep(lift, .4, 4))
         if (this.centering) {
             // Ease the initial separation, so a moving aircraft can still be caught exactly.
             this.centerOffset.multiplyScalar(Math.exp(-12*dt))

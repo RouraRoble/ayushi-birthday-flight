@@ -1,5 +1,5 @@
 export const parkedHeight = 1.04
-export const cruiseHeight = 12
+export const cruiseHeight = 7.2
 export const approachLength = 29
 
 function easeDistance(distance, start, end) {
@@ -9,7 +9,7 @@ function easeDistance(distance, start, end) {
 
 // Distances are horizontal metres. Stars and both pilots fly this same vertical profile.
 export function flightLift(fromTakeoff, toTouchdown) {
-    const climb = easeDistance(fromTakeoff, .65, 22)
+    const climb = easeDistance(fromTakeoff, .65, 20)
     const descent = easeDistance(toTouchdown, .8, approachLength)
     return cruiseHeight * Math.min(climb, descent)
 }

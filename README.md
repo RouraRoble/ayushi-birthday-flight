@@ -6,7 +6,11 @@ Para jugar en local, haz doble clic en **Abrir el hangar.cmd** para jugar en est
 
 Al cargar, el avión espera en Barcelona con los mandos en tus manos. Con **Piloto automático** sale hacia Londres. Después vienen Bilbao, Agra, Nueva York y Tenerife. Toca las letras de una ciudad para verlas saltar y animar su maqueta. Al aterrizar, **Clic aquí** muestra la portada ilustrada. **Leer carta** abre el interior y **×** cierra la carta.
 
-Arrastra el paisaje con el ratón o con un dedo, incluso durante un vuelo automático. La flecha de navegación vuelve a centrar el avión y orienta la vista en su rumbo. En vuelo libre, toca una ciudad del **Mapa** para aparecer allí con el avión. En **Edificios y rincones del aeródromo** también puedes visitar el mosaico de estrellas.
+Arrastra el paisaje con el ratón o con un dedo, incluso durante un vuelo automático. La flecha de navegación vuelve a centrar el avión y orienta la vista en su rumbo. En vuelo libre, toca una ciudad del **Mapa** para aparecer allí con el avión. Los números señalan doce puntos de interés. En la cinta de maletas te espera un puzle, en la escuela se juega al tres en raya y en la sala de embarque puedes probar la calculadora.
+
+En la **Bolera**, desliza la bola hacia los bolos o elige el ángulo y pulsa **Lanzar**. Tienes dos tiros para derribar los diez. Puedes subir o bajar las barreras durante la partida.
+
+El **Tablón de récords** del menú comparte las mejores marcas de los bolos, las maletas y la contrarreloj. Elige un nombre al terminar la primera partida. El navegador lo recuerda y las siguientes marcas se guardan automáticamente en Cloudflare D1. [Jugar en Cloudflare](https://el-hangar-de-ayushi.pages.dev/).
 
 En **Contrarreloj**, recoge las 36 estrellas y llega a Tenerife en menos de un minuto. Activa **Turbo** para ganar tiempo y púlsalo de nuevo para volver a la velocidad de crucero. El reloj se para en las escalas y mientras consultas el mapa, una carta o el menú. Acierta la pregunta de cada ciudad para seguir. Puedes volver a intentarlo al final y mejorar tu récord.
 

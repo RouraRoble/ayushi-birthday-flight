@@ -6,6 +6,7 @@ import gsap from 'gsap'
 import { color, float, Fn, instancedBufferAttribute, instanceIndex, max, min, mix, positionGeometry, sin, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
 import { InstancedGroup } from '../../InstancedGroup.js'
 import { Area } from './Area.js'
+import { BowlingMatch } from '../BowlingMatch.js'
 
 export class BowlingArea extends Area
 {
@@ -32,6 +33,11 @@ export class BowlingArea extends Area
         this.setBumpers()
         this.setJukebox()
         this.setAchievement()
+        this.match = new BowlingMatch(this)
+        const sign = this.ball.basePosition.clone()
+        sign.z += 4.6
+        sign.y += .65
+        this.launchPoint = this.game.interactivePoints.create(sign, 'Bowling', InteractivePoints.ALIGN_LEFT)
     }
 
     setSounds()
@@ -194,10 +200,8 @@ export class BowlingArea extends Area
             this.ball.body.setLinvel({ x: 0, y: 0, z: 0 })
             this.ball.body.setAngvel({ x: 0, y: 0, z: 0 })
             // this.ball.body.setEnabled(true)
-            this.game.ticker.wait(2, () =>
-            {
-                this.ball.body.sleep()
-            })
+            this.ball.body.sleep()
+            this.ball.position.copy(this.ball.basePosition)
         }
     }
 
@@ -637,6 +641,8 @@ export class BowlingArea extends Area
         // Restart interactive point
         if(showRestartInteractivePoint && this.restartInteractivePoint.state === InteractivePoints.STATE_HIDDEN)
             this.restartInteractivePoint.show()
+
+        this.match?.update(this.game.ticker.deltaScaled)
 
     }
 }
