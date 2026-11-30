@@ -59,10 +59,12 @@ let nextCover = null
 export function prepareCard(index) {
     const card=cards[index]
     if(!card || nextCover?.getAttribute('src')===picture(card))return
-    nextCover=new Image()
-    nextCover.decoding='async'
-    nextCover.fetchPriority='low'
-    nextCover.src=picture(card)
+    const cover=new Image()
+    nextCover=cover
+    cover.decoding='async'
+    cover.fetchPriority='low'
+    cover.onerror=()=>{if(nextCover===cover)nextCover=null}
+    cover.src=picture(card)
 }
 
 function element(tag, className, text) {
@@ -129,7 +131,16 @@ export function openBirthdayCard(index, onRead) {
     const scroll = element('div', 'letter-pages')
     const sheet = element('article', 'letter-sheet')
     const illustration = element('img', 'letter-illustration')
-    illustration.src = picture(card)
+    const coverURL = picture(card)
+    illustration.onerror = () => {
+        if (illustration.getAttribute('src') === coverURL) {
+            illustration.src = coverURL + '?reintento=1'
+        } else {
+            illustration.onerror = null
+            illustration.src = thumbnail(card)
+        }
+    }
+    illustration.src = coverURL
     illustration.style.backgroundImage='url("'+thumbnail(card)+'")'
     illustration.alt = card.art
     illustration.width = 900
