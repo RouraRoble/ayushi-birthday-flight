@@ -1,54 +1,54 @@
 const cards = [
     null,
     {
-        city: 'Londres', imprint: 'London • England', theme: 'london', title: 'Birthday post',
-        subtitle: 'First-class wishes for Ayushi', inside: 'Ayushi, pon otra taza.',
+        city: 'Londres', imprint: 'London • England', theme: 'london', title: 'One more stop',
+        subtitle: 'Birthday post for Ayushi', inside: 'Ayushi, se nos pasa la parada.',
         art: 'Una paloma con corona de papel lleva un sobre sobre un buzón rojo de Londres.',
         message: [
-            'En Londres hay una paloma que se toma muy en serio el correo de cumpleaños. Se ha puesto su mejor corona, ha cruzado el Támesis y ha entregado tu sobre. Por la esquina falta un mordisco. Dice que pensaba que era una galleta.',
-            'Por tu cumple te guardamos un asiento arriba del autobús, al lado de la ventanilla. Ojalá este año nos dé muchas tardes de té que se enfría porque nadie quiere irse.'
+            'Sube al piso de arriba del autobús. Te hemos guardado el asiento de delante, el que tiene todo Londres por parabrisas. Tú cuéntanos algo por el camino. Si pasa nuestra parada a mitad de la historia, que pase.',
+            'Ahí fuera hay un reloj enorme para quien necesite saber la hora. Nosotros queremos saber qué pasó después.'
         ],
-        farewell: 'Feliz cumpleaños de toda tu pandilla. La galleta entera es para ti.', paper: '#e9eff1', ink: '#273e4a'
+        farewell: 'Feliz cumpleaños, Ayushi. A la vuelta invitamos nosotros.', paper: '#e9eff1', ink: '#273e4a'
     },
     {
-        city: 'Bilbao', imprint: 'Bilbao • Euskal Herria', theme: 'bilbao', title: 'A little birthday bouquet',
-        subtitle: 'Picked especially for Ayushi', inside: 'Para ti, de parte de Puppy.',
+        city: 'Bilbao', imprint: 'Bilbao • Euskal Herria', theme: 'bilbao', title: 'Still a good dog',
+        subtitle: 'A birthday bouquet with paws', inside: 'Una duda botánica, Ayushi.',
         art: 'Puppy, el terrier de flores, luce un lazo rojo delante del Guggenheim de Bilbao.',
         message: [
-            'Íbamos a mandarte un ramo. En Bilbao nos pareció un poco pequeño, así que elegimos un perro entero de flores. Ahí llegó el problema. ¿Dónde se compra un jarrón para un terrier de doce metros?',
-            'Al final Puppy se queda junto al museo y nosotros ponemos los pintxos. Que este año tengas una mesa en la que siempre se pueda arrimar otra silla, sobre todo si apareces tú.'
+            'Si a Puppy le cambian todas las flores, ¿sigue siendo el mismo perro? Llevamos un rato discutiéndolo delante del Guggenheim. Una niña que pasaba le ha mandado un beso y le ha dicho «hasta mañana, Puppy». Asunto resuelto.',
+            'Por cierto, si a los ochenta te da por tocar la batería, avisa. Nos sentaremos en primera fila. Igual llevamos tapones, pero en primera fila.'
         ],
-        farewell: 'Zorionak, Ayushi. Un abrazo de tu cuadrilla.', paper: '#edf1db', ink: '#2d513d'
+        farewell: 'Zorionak, de tu cuadrilla y de un perro que hoy lleva geranios.', paper: '#edf1db', ink: '#2d513d'
     },
     {
-        city: 'Agra, India', imprint: 'Agra • India', theme: 'agra', title: 'Make a wish',
-        subtitle: 'A little light for your birthday', inside: 'Ayushi, pide un deseo.',
+        city: 'Agra, India', imprint: 'Agra • India', theme: 'agra', title: 'A wish afloat',
+        subtitle: 'One small candle, just for you', inside: 'Antes de que soples, Ayushi.',
         art: 'Una vela de cumpleaños viaja en un barquito de papel ante el Taj Mahal y su reflejo.',
         message: [
-            'Hemos puesto una vela en un barquito frente al Taj Mahal. En el agua se ven dos llamas. Hemos consultado el reglamento de los cumpleaños y, como nadie encuentra el reglamento, te corresponden dos deseos.',
-            'Guarda uno en secreto. Con el otro te deseamos tiempo para ese viaje del que hablas con los ojos encendidos, y alguien al lado que se acuerde de hacerte una foto cuando llegues.'
+            'Nos ha salido un barco de papel un poco torcido. Flota, que era lo importante. Con su vela encendida acaba de pasar por delante del reflejo del Taj Mahal. Durante un instante, todo un palacio ha temblado por culpa de una hojita de papel.',
+            'Cuando cierres los ojos para soplar, te veremos desde el otro lado de la mesa. Y, sin embargo, ni el más cotilla de tus amigos sabrá adónde acabas de ir.'
         ],
-        farewell: 'Que los dos deseos encuentren su camino. Tus amigos.', paper: '#fff0cf', ink: '#68422f'
+        farewell: 'Pide tu deseo. Nosotros sujetamos el barco.', paper: '#fff0cf', ink: '#68422f'
     },
     {
-        city: 'Nueva York', imprint: 'New York • USA', theme: 'newyork', title: 'A slice of happiness',
-        subtitle: 'Extra cheese for the birthday girl', inside: 'Ayushi, esta porción es tuya.',
+        city: 'Nueva York', imprint: 'New York • USA', theme: 'newyork', title: 'Save me a slice',
+        subtitle: 'A birthday special from Brooklyn', inside: 'Ayushi, ¿para cuántos pedimos?',
         art: 'Un ratoncito de fiesta lleva una porción de pizza con una vela frente a Manhattan.',
         message: [
-            'A medianoche, un ratoncito de Manhattan ha salido de la pizzería con una porción enorme y una vela encendida. Tres taxis han tocado el claxon. Él ha saludado como si fuera su desfile. Técnicamente, era el tuyo.',
-            'Que siempre encuentres un sitio abierto, una buena historia de vuelta a casa y amigos dispuestos a cruzar media ciudad para cantar fatal alrededor de una pizza.'
+            'En una pizzería de Brooklyn nos han preguntado para cuántos era la mesa. «Cuatro, de momento». Me gustan esas dos últimas palabras. Cabe la amiga que pierde el metro, el amigo que trae a otro amigo y, si nos apretamos, hasta los abrigos.',
+            'Tu porción es la de la vela. Le hemos pedido al ratón del gorrito que te la acerque. Viendo el tamaño del mordisco, la propina se la ha cobrado él.'
         ],
-        farewell: 'Happy birthday, Ayushi. Nosotros traemos las servilletas.', paper: '#25394c', ink: '#ffe3a2'
+        farewell: 'Happy birthday, Ayushi. Aquí te hacemos sitio.', paper: '#25394c', ink: '#ffe3a2'
     },
     {
         city: 'Tenerife', imprint: 'Tenerife • Islas Canarias', theme: 'tenerife', title: 'Many happy landings',
-        subtitle: 'A birthday song from the Canaries', inside: '¡Feliz cumpleaños, comandante!',
+        subtitle: 'With a song from Tenerife', inside: 'Yushi, ya se ve tu avión.',
         art: 'Un canario con gorrito sostiene un banderín ante el Teide, los pinos y el Atlántico.',
         message: [
-            'Un canario con gorrito se ha ofrecido a cantar el cumpleaños feliz desde el Teide. Ha ensayado tanto que hasta el eco se sabe tu nombre. Si oyes un «¡Ayushi!» de más, ese último es la montaña.',
-            'Te deseamos un año con mar a la vista, aterrizajes suaves y sobremesas de esas en las que se hace de noche sin darse cuenta. Aquí termina el vuelo. La silla junto a la tarta lleva tu nombre.'
+            'Desde tu ventanilla, al pie del Teide, nuestra casa debe de parecer un terrón de azúcar. Y mira todo lo que cabe dentro. Una tarta, seis sillas prestadas y alguien que lleva media hora detrás de la cortina esperando darte un susto.',
+            'Cuando apagues el motor, escucha. El canario da la primera nota. Los demás hemos ensayado el «Cumpleaños feliz» por separado. Se va a notar.'
         ],
-        farewell: 'De toda tu tripulación de amigos. Sopla cuando quieras.', paper: '#d6ece3', ink: '#234c49'
+        farewell: '¡Feliz cumpleaños, Ayushi! De todos los que desafinamos por ti.', paper: '#d6ece3', ink: '#234c49'
     }
 ]
 

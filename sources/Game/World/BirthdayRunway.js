@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu'
 import sections from '../../data/runway-center.json'
 
-// The published road is the native Folio mesh. These points only guide the aircraft.
+// Ground reference used to place the six airfields in the existing scenery.
 export class AirfieldCurve extends THREE.Curve {
     constructor(spawn, roadHeight) {
         super()
@@ -26,15 +26,44 @@ export class AirfieldCurve extends THREE.Curve {
             east(54,2.6,-43),circuit[entrance].clone().addScaledVector(tangentAt(entrance),-6),circuit[entrance]])
         const inbound=sample([circuit[exit],circuit[exit].clone().addScaledVector(tangentAt(exit),5),
             east(-2,4,32),east(12,7,29),fromOrigin(-15,3),fromOrigin(-6),origin])
-        this.points=[...outbound.slice(0,-1),...circuit.slice(entrance,exit+1),...inbound.slice(1)]
+        this.setPoints(
+            [...outbound.slice(0,-1),...circuit.slice(entrance,exit+1),...inbound.slice(1)],
+            [0,...[.165,.345,.52,.745,.87].map(fraction=>outbound.length-1+indexAt(fraction)-entrance)]
+        )
+    }
+    setPoints(points, stops) {
+        this.points=points
         this.distances=[0]
-        for(let i=1;i<this.points.length;i++)
-            this.distances.push(this.distances[i-1]+this.points[i].distanceTo(this.points[i-1]))
+        for(let i=1;i<points.length;i++)
+            this.distances.push(this.distances[i-1]+points[i].distanceTo(points[i-1]))
         this.length=this.distances.at(-1)
-        this.stopUs=[0,...[.165,.345,.52,.745,.87].map(fraction=>{
-            const index=outbound.length-1+indexAt(fraction)-entrance
-            return this.distances[index]/this.length
-        })]
+        this.stopUs=stops.map(i=>this.distances[i]/this.length)
+    }
+    setAirRoutes() {
+        // Only the short runway thresholds follow the road. The airways cross the landscape.
+        const flyovers=[
+            [[67,36],[77,8],[69,-26]],
+            [[47,-83],[17,-74],[-10,-60]],
+            [[-34,-21],[-62,-38],[-86,-59]],
+            [[-58,-87],[-47,-56],[-33,-16],[-40,12]],
+            [[-82,25],[-86,46],[-76,63]],
+            [[-24,75],[2,62],[18,39]]
+        ]
+        const groundY=this.points[0].y
+        const threshold=(u,offset)=>this.getPointAt(u+offset/this.length).setY(groundY)
+        const points=[],indices=[]
+        for(const [i,via] of flyovers.entries()){
+            const start=this.stopUs[i],end=this.stopUs[(i+1)%this.stopUs.length]
+            const knots=[threshold(start,0),threshold(start,4),threshold(start,9),
+                ...via.map(([x,z])=>new THREE.Vector3(x,groundY,z)),
+                threshold(end,-10),threshold(end,-4),threshold(end,0)]
+            const arc=new THREE.CatmullRomCurve3(knots)
+            const leg=arc.getSpacedPoints(Math.ceil(arc.getLength()/.8))
+            indices.push(points.length)
+            points.push(...leg.slice(0,-1))
+        }
+        points.push(points[0].clone())
+        this.setPoints(points,indices)
     }
     getLength() { return this.length }
     getPoint(t,target=new THREE.Vector3()) { return this.getPointAt(t,target) }
@@ -53,7 +82,7 @@ export class AirfieldCurve extends THREE.Curve {
         const h=.7/this.length
         return target.subVectors(this.getPointAt(u+h),this.getPointAt(u-h)).normalize()
     }
-    closest(position,lo=0,hi=1,clearance=0) {
+    closest(position,lo=0,hi=1) {
         let best=Infinity, result=lo
         const d=this.distances,p=this.points
         for(let i=0;i<p.length-1;i++){
@@ -61,8 +90,7 @@ export class AirfieldCurve extends THREE.Curve {
             const a=p[i],b=p[i+1],dx=b.x-a.x,dz=b.z-a.z,s=dx*dx+dz*dz
             const f=THREE.MathUtils.clamp(((position.x-a.x)*dx+(position.z-a.z)*dz)/(s||1),0,1)
             const x=position.x-a.x-dx*f,z=position.z-a.z-dz*f
-            const y=position.y-clearance-(a.y+(b.y-a.y)*f)
-            const score=x*x+z*z+.08*y*y
+            const score=x*x+z*z
             if(score<best){best=score;result=(d[i]+f*(d[i+1]-d[i]))/this.length}
         }
         return THREE.MathUtils.clamp(result,lo,hi)
@@ -80,6 +108,11 @@ export class BirthdayRunway {
         ].map(([code,name],i)=>{
             const u=this.curve.stopUs[i]
             return {code,name,u,landmarkPosition:this.findPad(u)}
+        })
+        this.curve.setAirRoutes()
+        this.stops.forEach((stop,i)=>{
+            stop.u=this.curve.stopUs[i]
+            stop.threshold=this.curve.getPointAt(stop.u)
         })
         this.initTraffic()
         game.ticker.events.on('tick',()=>this.flyTraffic(),10)
@@ -117,6 +150,7 @@ export class BirthdayRunway {
         this.traffic=[0,1,2].map((k)=>{
             const visitor=player.group.clone(true)
             visitor.name='Tráfico aéreo '+(k+1);visitor.scale.setScalar([.73,.82,.67][k])
+            visitor.getObjectByName('Landing gear').visible=false
             this.game.scene.add(visitor)
             const rotors=player.propellers.map(r=>visitor.children[player.group.children.indexOf(r)])
             return {visitor,rotors}
@@ -127,7 +161,7 @@ export class BirthdayRunway {
         this.traffic.forEach(({visitor,rotors},i)=>{
             const a=elapsed*(.057+i*.008)+i*2.094
             const x=(i===2?15:-11)+Math.sin(a)*(53+i*6), z=-9+Math.sin(a*2+i)*(32+i*5)
-            visitor.position.set(x,10.8+i*2.6+Math.sin(a*2.8),z)
+            visitor.position.set(x,19+i*2.6+Math.sin(a*2.8),z)
             visitor.rotation.order='YXZ';visitor.rotation.y=-Math.atan2(2*(32+i*5)*Math.cos(a*2+i),(53+i*6)*Math.cos(a))
             visitor.rotation.x=Math.sin(a+i)*.22
             visitor.visible=Math.hypot(x-focus.x,z-focus.z)<84

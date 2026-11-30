@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu'
 import { Game } from '../Game.js'
 import { BirthdayPlane } from './BirthdayPlane.js'
+import { gearExtension } from '../FlightProfile.js'
 
 // The original foliage shader uses the vehicle's projected centre to part leaves.
 export class VisualVehicle {
@@ -21,7 +22,8 @@ export class VisualVehicle {
         this.model.quaternion.copy(physical.quaternion)
         this.projected.copy(physical.position).project(this.game.view.camera)
         this.screenPosition.set(this.projected.x*.5+.5,.5-this.projected.y*.5)
-        this.aircraft.update(this.game.ticker.delta,this.game.ticker.elapsed,physical.xzSpeed,this.game.reveal.step>=1)
+        this.aircraft.update(this.game.ticker.delta,this.game.ticker.elapsed,physical.xzSpeed,this.game.reveal.step>=1,
+            gearExtension(this.game.birthday?.clearance ?? 0))
     }
     destroy() {
         this.game.ticker.events.off('tick',this.tickCallback)

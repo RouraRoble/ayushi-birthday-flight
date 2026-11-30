@@ -289,6 +289,9 @@ export class BirthdayPlane
         this.surfaces = []
         this.textures = []
         this.batches = new Map()
+        this.gearBatches = new Map()
+        this.gear = new THREE.Group()
+        this.gear.name = 'Landing gear'
         this.propellers = []
         this.contacts = []
         this.lights = new THREE.Group()
@@ -372,8 +375,8 @@ export class BirthdayPlane
 
             // Main tricycle gear and oleos.
             const hub = [0, WHEEL_HEIGHT + .183, z * .64]
-            this.add(rod([.07, -.17, z * .44], hub, .046), metal)
-            this.add(rod([-.20, -.17, z * .44], [hub[0], hub[1]+.14, hub[2]], .025), navy)
+            this.add(rod([.07, -.17, z * .44], hub, .046), metal, this.gearBatches)
+            this.add(rod([-.20, -.17, z * .44], [hub[0], hub[1]+.14, hub[2]], .025), navy, this.gearBatches)
             this.addWheel(hub, .183, side, rubber, metal)
             this.contacts.push(new THREE.Vector3(hub[0], WHEEL_HEIGHT, hub[2]))
 
@@ -383,8 +386,8 @@ export class BirthdayPlane
             this.lights.add(light)
         }
         const front = [1.05, WHEEL_HEIGHT + .14, 0]
-        this.add(rod([1.06, -.20, 0], front, .038), metal)
-        this.add(rod([.82, -.24, 0], [1.05, front[1]+.13, 0], .020), navy)
+        this.add(rod([1.06, -.20, 0], front, .038), metal, this.gearBatches)
+        this.add(rod([.82, -.24, 0], [1.05, front[1]+.13, 0], .020), navy, this.gearBatches)
         this.addWheel(front, .14, 1, rubber, metal)
         this.contacts.push(new THREE.Vector3(front[0], WHEEL_HEIGHT, 0))
         this.add(ellipsoid(.03, .49, 0, .070, .034, .066), metal)
@@ -393,21 +396,24 @@ export class BirthdayPlane
         this.group.add(this.lights)
         for(const [material, geometries] of this.batches) this.attachBatch(geometries, material, this.group)
         this.batches.clear()
+        for(const [material, geometries] of this.gearBatches) this.attachBatch(geometries, material, this.gear)
+        this.gearBatches.clear()
+        this.group.add(this.gear)
     }
 
-    add(geometry, material)
+    add(geometry, material, batches = this.batches)
     {
-        if(!this.batches.has(material)) this.batches.set(material, [])
-        this.batches.get(material).push(geometry)
+        if(!batches.has(material)) batches.set(material, [])
+        batches.get(material).push(geometry)
     }
 
     addWheel([x, y, z], radius, side, rubber, metal)
     {
         const tire = new THREE.TorusGeometry(radius * .73, radius * .27, 8, 18)
-        this.add(tire.translate(x, y, z), rubber)
+        this.add(tire.translate(x, y, z), rubber, this.gearBatches)
         const hub = new THREE.CylinderGeometry(radius * .53, radius * .53, radius * .48, 14)
-        this.add(hub.rotateX(Math.PI / 2).translate(x, y, z), metal)
-        this.add(ellipsoid(x, y, z + side * radius * .25, radius*.20, radius*.20, .019), rubber)
+        this.add(hub.rotateX(Math.PI / 2).translate(x, y, z), metal, this.gearBatches)
+        this.add(ellipsoid(x, y, z + side * radius * .25, radius*.20, radius*.20, .019), rubber, this.gearBatches)
     }
 
     attachBatch(geometries, material, parent)
@@ -421,13 +427,16 @@ export class BirthdayPlane
         for(const geometry of new Set([...geometries, ...items])) geometry.dispose()
     }
 
-    update(delta, elapsed, speed, revealed)
+    update(delta, elapsed, speed, revealed, gearExtension)
     {
         const spin = delta * (13 + Math.min(Math.abs(speed) || 0, 22) * 1.7)
         this.propellers[0].rotation.x += spin
         this.propellers[1].rotation.x -= spin
         this.lights.visible = revealed
         this.beacon.visible = elapsed % 1.45 < .12
+        this.gear.visible = gearExtension > .002
+        this.gear.scale.set(1, .10 + .90 * gearExtension, .56 + .44 * gearExtension)
+        this.gear.position.y = -.15 * (1 - gearExtension)
     }
 
     dispose()

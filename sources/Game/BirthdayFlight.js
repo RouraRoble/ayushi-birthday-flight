@@ -9,11 +9,13 @@ import { openBirthdayCard } from './BirthdayCards.js'
 import { DestinationAlbum } from './DestinationAlbum.js'
 import { FlightAttitude, angleDifference } from './FlightAttitude.js'
 import { flightSpeed } from './FlightSpeed.js'
+import { approachLength, cruiseHeight, flightLift, manualApproachDistance, parkedHeight } from './FlightProfile.js'
 
 const $=id=>document.getElementById(id)
 const clamp=THREE.MathUtils.clamp
 const starsPerLeg=[7,8,7,7,7]
 const oneMinute=60
+const worldLimit=96
 const formatTime=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const yawBetween=(a,b)=>Math.atan2(b.z-a.z,b.x-a.x)
 const phrase='¡Feliz cumpleaños, Ayushi! Sigue volando alto.'
@@ -59,6 +61,8 @@ export class BirthdayFlight {
         })
         this.body=game.physicalVehicle.chassis.physical.body
         this.place=new THREE.Vector3();this.rotation=new THREE.Quaternion()
+        this.groundRay=new game.RAPIER.Ray({x:0,y:50,z:0},{x:0,y:-1,z:0})
+        this.clearance=0
         this.euler=new THREE.Euler(0,0,0,'YXZ')
         this.attitude=new FlightAttitude()
         this.attitude.reset(0)
@@ -203,15 +207,15 @@ export class BirthdayFlight {
     }
     selectStop(index){
         if(this.kind!=='free')return
-        if(index===0||this.album.visited.has(index)){this.visit(index);return}
-        if(this.mode!=='loop')this.startLoop(true)
+        if(this.mode==='visit'&&this.city===index)return
+        if(this.mode!=='loop'){this.startLoop(true,index);return}
         this.nextCity=index;this.choosePilot(true);this.showStrip()
     }
     openAtlas(){
         const dialog=$('mail-album'),rows=$('album-items')
         if(!this.kind||dialog.open||this.mode==='landing')return
         const racing=this.kind==='race'
-        $('atlas-note').textContent=racing?'Reloj en pausa. La pista lleva a la siguiente ciudad.':'Elige una ciudad para volar hasta ella. Al aterrizar, toca el destino y abre su carta.'
+        $('atlas-note').textContent=racing?'Reloj en pausa. Sigue las estrellas por el aire hasta la próxima escala.':'Elige una ciudad para volar hasta ella. Al aterrizar, toca el destino y abre su carta.'
         rows.replaceChildren()
         this.drawMap()
         this.stops.forEach((s,i)=>{
@@ -259,7 +263,7 @@ export class BirthdayFlight {
         const ray=new this.game.RAPIER.Ray({x:pos.x,y:24,z:pos.y},{x:0,y:-1,z:0})
         const hit=this.game.world.floor.physical.colliders[0].castRay(ray,50,true)
         this.kind='free';this.auto=false;this.speed=0;this.site=item;this.siteName=name
-        this.clearStars();this.mode='site';this.place.set(pos.x,Math.max(0,hit>=0?24-hit:0)+1.04,pos.y+1.35)
+        this.clearStars();this.mode='site';this.clearance=0;this.place.set(pos.x,Math.max(0,hit>=0?24-hit:0)+parkedHeight,pos.y+1.35)
         this.u=this.track.closest(this.place);this.returning=false
         this.city=this.nearestStop()
         this.body.setBodyType(this.game.RAPIER.RigidBodyType.KinematicPositionBased,true)
@@ -382,7 +386,7 @@ export class BirthdayFlight {
         this.u=this.stops[index].u;this.joinU=null;this.returning=false
         const p=this.track.getPointAt(this.u),t=this.track.getTangentAt(this.u)
         this.heading=index===0?-this.game.respawns.getDefault().rotation:Math.atan2(t.z,t.x)
-        this.place.copy(p);this.place.y+=1.04
+        this.place.copy(p);this.place.y+=parkedHeight;this.clearance=0
         this.attitude.reset(this.heading);this.speed=0;this.boosting=false;this.aim=null
         $('race-boost').setAttribute('aria-pressed','false')
         $('race-boost').textContent='Turbo'
@@ -414,16 +418,39 @@ export class BirthdayFlight {
             $('race-boost').setAttribute('aria-pressed','false');$('race-boost').textContent='Turbo'
         }
         this.game.view.focusPoint.isTracking=true
-        this.auto=auto;this.aim=null;this.joinU=null
+        this.auto=auto;this.aim=null;this.joinU=null;this.joinPath=null
         if(auto){
             const lo=this.mode==='loop'?0:this.stops[this.city].u
             const hi=this.mode==='loop'?1:this.stops[this.city+1].u
-            const nearest=this.track.closest(this.place,lo,hi,1.04+1.75*THREE.MathUtils.smoothstep(this.cruiseAge,.45,2.05))
-            const point=this.track.getPointAt(nearest)
-            if(Math.hypot(point.x-this.place.x,point.z-this.place.z)>.9)this.joinU=nearest
+            let nearest=this.track.closest(this.place,lo,hi)
+            const end=this.stops[this.nextCity].u
+            const gapTo=u=>{const p=this.track.getPointAt(u);return Math.hypot(p.x-this.place.x,p.z-this.place.z)}
+            const remaining=THREE.MathUtils.euclideanModulo(end-nearest,1)*this.track.length
+            const gap=gapTo(nearest)
+            const direction=this.track.getTangentAt(nearest)
+            const offHeading=Math.abs(angleDifference(Math.atan2(direction.z,direction.x)-this.heading))
+            // Coming back over a threshold at cruise height needs a full final approach.
+            if(this.clearance>flightLift(Infinity,remaining+gap)+1.4){
+                nearest=THREE.MathUtils.euclideanModulo(end-approachLength/this.track.length,1)
+            }else if(gap>.75||(this.speed>.8&&offHeading>.65)){
+                const lead=Math.min(remaining,clamp(gap*.33+3,3,10))
+                nearest=THREE.MathUtils.euclideanModulo(nearest+lead/this.track.length,1)
+            }
+            if(gapTo(nearest)>.1)this.joinRoute(nearest)
             else this.u=nearest
         }
         this.refreshStrip()
+    }
+    joinRoute(u){
+        const target=this.track.getPointAt(u),tangent=this.track.getTangentAt(u)
+        const start=this.place.clone().setY(target.y)
+        const arm=clamp(start.distanceTo(target)*.42,.10,14)
+        const nose=new THREE.Vector3(Math.cos(this.heading),0,Math.sin(this.heading))
+        this.joinU=u
+        const outbound=start.clone().addScaledVector(nose,arm).clampScalar(-worldLimit,worldLimit)
+        const inbound=target.clone().addScaledVector(tangent,-arm).clampScalar(-worldLimit,worldLimit)
+        this.joinPath=new THREE.CubicBezierCurve3(start,outbound,inbound,target)
+        this.joinLength=this.joinPath.getLength();this.joinDistance=0
     }
     rejoin(){
         if(this.mode==='flying'||this.mode==='loop'){
@@ -445,7 +472,8 @@ export class BirthdayFlight {
     }
     refreshStrip(){
         const racing=this.kind==='race'
-        const key=[this.kind,this.mode,this.city,this.nextCity,this.auto,this.returning,Math.floor(this.flightTime),this.collected,this.siteName].join('/')
+        const metres=Math.round(this.clearance)
+        const key=[this.kind,this.mode,this.city,this.nextCity,this.auto,this.returning,Math.floor(this.flightTime),this.collected,this.siteName,racing?'':metres].join('/')
         if(this.stripKey===key)return
         this.stripKey=key
         $('flight-options').hidden=$('mailbox').hidden=!this.kind
@@ -456,7 +484,7 @@ export class BirthdayFlight {
         let name=this.stops[this.city].name, status=label, action='Piloto automático'
         if(moving){
             name=this.auto?'A '+this.stops[this.nextCity].name:(racing?'A '+this.stops[this.nextCity].name:'A los mandos')
-            status=racing?formatTime(this.flightTime)+' / 1:00 · ★ '+this.collected:label
+            status=racing?formatTime(this.flightTime)+' / 1:00 · ★ '+this.collected:metres>0?'Altura · '+metres+' m':'Despegue'
             action=this.auto?'Tomar los mandos':'Piloto automático'
         }else if(this.mode==='landing'){
             name='Aterrizando';status=this.stops[this.nextCity].name
@@ -496,7 +524,10 @@ export class BirthdayFlight {
             s.active=i<count;s.group.visible=s.active;s.age=0;s.taken=false;s.group.scale.setScalar(1)
             if(!s.active)return
             const u=THREE.MathUtils.lerp(from,to,(i+1)/(count+1))
-            s.group.position.copy(this.track.getPointAt(u));s.floor=s.group.position.y;s.group.position.y+=2.55
+            s.group.position.copy(this.track.getPointAt(u))
+            const lift=flightLift((u-from)*this.track.length,(to-u)*this.track.length)
+            s.height=this.flightLevel(this.groundAt(s.group.position),lift)
+            s.group.position.y=s.height
         })
     }
     clearStars(){for(const s of this.stars){s.active=false;s.group.visible=false}}
@@ -509,7 +540,7 @@ export class BirthdayFlight {
                 if(s.age>=.38){s.group.visible=false;s.active=false}
                 continue
             }
-            s.group.position.y=s.floor+2.6+Math.sin(elapsed*2.1+s.phase)*.13
+            s.group.position.y=s.height+Math.sin(elapsed*2.1+s.phase)*.13
             s.star.rotation.y=.68+Math.sin(elapsed*1.4+s.phase)*.68
             s.group.children[1].rotation.z=elapsed*.7+s.phase
             if(this.place.distanceToSquared(s.group.position)<4.8){s.taken=true;s.age=0;this.collected++}
@@ -518,24 +549,39 @@ export class BirthdayFlight {
     paused(){
         return document.hidden||document.querySelector('dialog[open]')||this.game.menu.state!==3||this.game.modals.state!==3
     }
+    groundAt(position){
+        const ray=this.groundRay
+        ray.origin.x=position.x
+        ray.origin.z=position.z
+        const hit=this.game.world.floor.physical.colliders[0].castRay(ray,100,true)
+        return Math.max(-.18,hit>=0?ray.origin.y-hit:0)
+    }
+    flightLevel(ground,lift){
+        // A level cruise above the island, including ground raised above sea level.
+        const runway=this.stops[0].threshold.y
+        return Math.max(runway+lift,ground+lift*.55)+parkedHeight
+    }
     step(dt){
         if(!this.kind||dt<=0||this.paused())return
         const inputs=this.game.inputs
         const action=n=>this.held.has(n)||inputs.actions.get(n)?.active
-        if(this.kind==='free'&&(this.mode==='visit'||this.mode==='site') &&
-            (action('forward')||action('left')||action('right')))
+        const wantsManual=action('forward')||action('left')||action('right')
+        if(!wantsManual)this.waitForRelease=false
+        if(this.kind==='free'&&(this.mode==='visit'||this.mode==='site')&&wantsManual&&!this.waitForRelease)
             this.startLoop(false)
         if(this.mode==='landing'){
             this.landAge+=dt
             if(this.kind==='race')this.flightTime+=dt
             const t=clamp(this.landAge/1.4,0,1),ease=t*t*(3-2*t)
             this.place.lerpVectors(this.landFrom,this.landTo,ease)
+            this.clearance=this.landClearance*(1-ease)
             this.heading=this.landYaw+angleDifference(this.landTargetYaw-this.landYaw)*ease
             this.commitPose(this.landBank*(1-ease),this.landPitch*(1-ease))
             if(t>=1){
                 this.setDocked(this.nextCity);this.clearStars()
                 this.album.arrive(this.city)
                 this.mode=this.kind==='race'?'arrived':'visit'
+                this.waitForRelease=wantsManual
                 this.auto=false
                 this.updatePostcard();this.frameParked();this.showStrip()
                 if(this.city>0&&!this.album.read.has(this.city))this.tell('Has llegado a '+this.stops[this.city].name+'. Toca el monumento o la carta para leerla.')
@@ -553,9 +599,8 @@ export class BirthdayFlight {
             brake:!this.auto&&action('backward'), boost:this.boosting||action('boost')||(this.auto&&action('forward'))
         },dt)
         const speed=this.speed
-        this.travelled+=dt*speed
-        const airborne=THREE.MathUtils.smoothstep(this.travelled,2,12)
-        const maxRate=1.1+1.35*airborne
+        const previousX=this.place.x,previousZ=this.place.z
+        const maxRate=(1.1+1.35*Math.min(1,this.clearance/5))*THREE.MathUtils.smoothstep(speed,0,2)
         const advance=dt*speed/this.track.length
         const end=this.stops[this.nextCity].u,begin=loop?0:this.stops[this.city].u
         if(this.auto&&this.joinU===null){
@@ -565,66 +610,62 @@ export class BirthdayFlight {
             const p=this.track.getPointAt(this.u),t=this.track.getTangentAt(this.u)
             this.place.x=p.x;this.place.z=p.z
             this.heading=this.attitude.turn(this.attitude.rateTowards(Math.atan2(t.z,t.x),3.2),dt)
+        }else if(this.auto){
+            this.joinDistance=Math.min(this.joinLength,this.joinDistance+dt*speed)
+            const fraction=this.joinDistance/this.joinLength
+            const p=this.joinPath.getPointAt(fraction),t=this.joinPath.getTangentAt(fraction)
+            this.place.x=p.x;this.place.z=p.z
+            this.heading=this.attitude.turn(this.attitude.rateTowards(Math.atan2(t.z,t.x),3.2),dt)
+            if(this.joinDistance>=this.joinLength){this.u=this.joinU;this.joinU=null;this.joinPath=null;this.returning=false}
         }else{
-            let rate=0,joinPoint=null
-            if(this.auto){
-                joinPoint=this.track.getPointAt(this.joinU)
-                rate=this.attitude.rateTowards(yawBetween(this.place,joinPoint),maxRate)
-            }else if(touch){
+            let rate=0
+            if(touch){
                 rate=this.attitude.rateTowards(inputs.nipple.targetAngle,maxRate)
                 this.aim=null;this.game.view.focusPoint.isTracking=true
             }else if(steering){
                 rate=steering*maxRate;this.aim=null;this.game.view.focusPoint.isTracking=true
             }else if(this.aim!==null)rate=this.attitude.rateTowards(this.aim,maxRate)
             this.heading=this.attitude.turn(rate,dt)
-            if(joinPoint){
-                // Ease back onto the centreline even when it lies behind the nose.
-                const distance=Math.hypot(joinPoint.x-this.place.x,joinPoint.z-this.place.z)
-                const fraction=Math.min(1,speed*dt/Math.max(.001,distance))
-                this.place.x+=(joinPoint.x-this.place.x)*fraction
-                this.place.z+=(joinPoint.z-this.place.z)*fraction
-            }else{
-                this.place.x+=Math.cos(this.heading)*speed*dt
-                this.place.z+=Math.sin(this.heading)*speed*dt
-                if(loop){
-                    this.place.x=clamp(this.place.x,-96,96)
-                    this.place.z=clamp(this.place.z,-96,96)
-                }
+            this.place.x+=Math.cos(this.heading)*speed*dt
+            this.place.z+=Math.sin(this.heading)*speed*dt
+            if(loop){
+                this.place.x=clamp(this.place.x,-worldLimit,worldLimit)
+                this.place.z=clamp(this.place.z,-worldLimit,worldLimit)
             }
-            this.u=this.track.closest(this.place,begin,loop?1:end,1.04+1.75*airborne)
+            this.u=this.track.closest(this.place,begin,loop?1:end)
             const lane=this.track.getPointAt(this.u),offRoad=Math.hypot(lane.x-this.place.x,lane.z-this.place.z)
-            if(this.auto&&this.joinU!==null){
-                const p=this.track.getPointAt(this.joinU)
-                if(Math.hypot(p.x-this.place.x,p.z-this.place.z)<1.05){this.u=this.joinU;this.joinU=null;this.returning=false}
-            }else if(!loop&&(Math.max(Math.abs(this.place.x),Math.abs(this.place.z))>96||offRoad>23)){
+            if(!loop&&(Math.max(Math.abs(this.place.x),Math.abs(this.place.z))>worldLimit||offRoad>23)){
                 this.rejoin();this.returning=this.joinU!==null
             }
         }
-        const lane=this.track.getPointAt(this.u)
-        const offRoad=Math.hypot(lane.x-this.place.x,lane.z-this.place.z)
-        let ground=lane.y
-        if(offRoad>5.2){
-            const ray=new this.game.RAPIER.Ray({x:this.place.x,y:24,z:this.place.z},{x:0,y:-1,z:0})
-            const hit=this.game.world.floor.physical.colliders[0].castRay(ray,50,true)
-            ground=Math.max(-.18,hit>=0?24-hit:0)
+        const horizontal=Math.hypot(this.place.x-previousX,this.place.z-previousZ)
+        this.travelled+=horizontal
+        const target=loop&&!this.auto?this.stopInReach():this.nextCity
+        const threshold=target===null?null:this.stops[target].threshold
+        let remaining=Infinity
+        if(this.auto){
+            const join=this.joinU
+            remaining=THREE.MathUtils.euclideanModulo(end-(join??this.u),1)*this.track.length
+            if(join!==null)remaining+=this.joinLength-this.joinDistance
+        }else if(threshold){
+            remaining=manualApproachDistance(threshold.x-this.place.x,threshold.z-this.place.z,this.heading)
         }
-        const lift=1.04+1.75*airborne
-        this.place.y=THREE.MathUtils.damp(this.place.y,ground+lift,7,dt)
-        this.attitude.tilt(this.attitude.turnRate,airborne,.033*Math.sin(Math.PI*airborne),dt)
+        const ground=this.groundAt(this.place)
+        const level=this.flightLevel(ground,flightLift(this.travelled,remaining))
+        const rise=clamp(level-this.place.y,-horizontal*.9,horizontal*.91)
+        this.place.y+=rise
+        this.clearance=Math.max(0,this.place.y-ground-parkedHeight)
+        const pitch=horizontal>.0001?clamp(.46*Math.atan2(rise,horizontal),-.16,.19):0
+        this.attitude.tilt(this.attitude.turnRate,Math.min(1,this.clearance/cruiseHeight),pitch,dt)
         this.commitPose(this.attitude.bank,this.attitude.pitch)
         if(!loop)this.collect(dt)
-        if(this.cruiseAge>1.65&&!this.returning){
-            const target=loop&&!this.auto?this.stopInReach():this.nextCity
-            if(target!==null){
-                const s=this.stops[target],p=this.track.getPointAt(s.u)
-                if(Math.hypot(p.x-this.place.x,p.z-this.place.z)<2.45&&Math.abs(p.y+lift-this.place.y)<2){
-                    this.nextCity=target;this.mode='landing';this.landFrom=this.place.clone();this.landTo=p.clone()
-                    this.landTo.y+=1.04;this.landAge=0;this.landYaw=this.heading
-                    this.landBank=this.attitude.bank;this.landPitch=this.attitude.pitch
-                    const t=this.track.getTangentAt(s.u);this.landTargetYaw=Math.atan2(t.z,t.x)
-                    this.clearStars()
-                }
-            }
+        if(threshold&&this.cruiseAge>1.65&&this.joinU===null&&remaining<3.4&&
+            Math.hypot(threshold.x-this.place.x,threshold.z-this.place.z)<2.45&&this.clearance<1.8){
+            this.nextCity=target;this.mode='landing';this.landFrom=this.place.clone();this.landTo=threshold.clone()
+            this.landTo.y+=parkedHeight;this.landAge=0;this.landYaw=this.heading
+            this.landClearance=this.clearance;this.landBank=this.attitude.bank;this.landPitch=this.attitude.pitch
+            const t=this.track.getTangentAt(this.stops[target].u);this.landTargetYaw=Math.atan2(t.z,t.x)
+            this.clearStars()
         }
         this.refreshStrip()
     }
@@ -656,7 +697,7 @@ export class BirthdayFlight {
             'Tiempo '+formatTime(this.flightTime)+' · Récord '+formatTime(this.record)+' · '+this.collected+'/36 estrellas. Tu pandilla te espera a la salida de Tenerife. Han aparcado en llegadas y ya les están pitando.',
             [button('Intentar otra vez',()=>this.launchChallenge()),button('Vuelo libre',()=>this.visit(this.city))])
     }
-    startLoop(auto){
+    startLoop(auto,destination=(this.city+1)%this.stops.length){
         const index=this.city
         this.kind='free';this.clearStars()
         if(this.mode==='site'){
@@ -666,7 +707,7 @@ export class BirthdayFlight {
             this.body.setEnabledRotations(true,true,true,true)
             this.body.setNextKinematicTranslation(this.place)
         }else this.setDocked(index)
-        this.mode='loop';this.nextCity=(index+1)%this.stops.length
+        this.mode='loop';this.nextCity=destination
         this.speed=0;this.cruiseAge=0;this.travelled=0;this.leftDeparture=false
         this.dockFocus=null;this.setViewAngle(25);this.game.view.focusPoint.isTracking=true
         this.choosePilot(auto)
@@ -681,9 +722,14 @@ export class BirthdayFlight {
         return nearest
     }
     stopInReach(){
-        const origin=this.track.getPointAt(this.stops[this.city].u)
-        if(!this.leftDeparture&&Math.hypot(origin.x-this.place.x,origin.z-this.place.z)>8)this.leftDeparture=true
-        const index=this.nearestStop()
-        return index!==this.city||this.leftDeparture?index:null
+        const origin=this.stops[this.city].threshold
+        if(Math.hypot(origin.x-this.place.x,origin.z-this.place.z)>approachLength+5)this.leftDeparture=true
+        let nearest=null,min=approachLength
+        for(const [index,stop] of this.stops.entries()){
+            if(index===this.city&&!this.leftDeparture)continue
+            const distance=Math.hypot(stop.threshold.x-this.place.x,stop.threshold.z-this.place.z)
+            if(distance<min){min=distance;nearest=index}
+        }
+        return nearest
     }
 }
