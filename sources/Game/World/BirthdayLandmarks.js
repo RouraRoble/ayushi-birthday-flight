@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu'
 import { drawCardCover } from '../BirthdayCards.js'
-import { attribute, texture } from 'three/tsl'
+import { attribute, texture, uniform } from 'three/tsl'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { MeshDefaultMaterial } from '../Materials/MeshDefaultMaterial.js'
@@ -201,7 +201,6 @@ function barcelona(m)
 function clockFace(m)
 {
     m.stem([0,3.60,0.516],[0,3.60,0.56],0.41,0.41,'#87664b',32)
-    m.stem([0,3.60,0.558],[0,3.60,0.583],0.36,0.36,'#fff2c8',32)
     for(let i=0;i<12;i++)
     {
         const a=i*tau/12
@@ -259,6 +258,11 @@ function london(m)
         })
         m.cylinder(0,5.84,0,0.046,0.012,0.22,gold)
     })
+    m.moving('dials',[-2.35,3.8,.28],()=>m.at(-2.35,.2,.28,0,()=>{
+        for(const angle of [0,Math.PI/2,Math.PI,Math.PI*1.5])m.at(0,0,0,angle,()=>{
+            m.stem([0,3.60,.558],[0,3.60,.583],.36,.36,'#fff2c8',32)
+        })
+    }))
     // A Routemaster with two passenger decks, a rear entrance, cream waist rail and wheel hubs.
     m.moving('bus',[.74,1.14,-.24],()=>m.at(0.74,1.14,-0.24,-0.03,() =>
     {
@@ -442,21 +446,33 @@ export function createBirthdayLandmark(game,index,farSide)
     })
     const material=game.birthdayStone || (game.birthdayStone=new MeshDefaultMaterial({colorNode:attribute('color','vec3')}))
     const mesh=new THREE.Mesh(miniature.finish(),material)
+    // Attach the paper to a real point on the tower or skyline, not its bounding box.
+    const vertices=mesh.geometry.getAttribute('position'),anchor=new THREE.Vector3()
+    let highest=-Infinity
+    for(let i=0;i<vertices.count;i++)if(vertices.getY(i)>highest){
+        highest=vertices.getY(i);anchor.fromBufferAttribute(vertices,i)
+    }
+    group.userData.cardAnchor=anchor
     mesh.castShadow=mesh.receiveShadow=true
     group.add(mesh)
     const props=miniature.movable.map(({name,pivot,geometry})=>{
-        const part=new THREE.Mesh(geometry,material)
+        const glow=name==='dials'?uniform(.86):null
+        const surface=glow?new THREE.MeshBasicNodeMaterial({colorNode:attribute('color','vec3').mul(glow)}):material
+        const part=new THREE.Mesh(geometry,surface)
         part.name=name
         part.castShadow=part.receiveShadow=true;part.position.fromArray(pivot);group.add(part)
-        return {name,pivot,part}
+        return {name,pivot,part,glow}
     })
     let animation
     group.userData.activate=()=>{
         animation?.kill()
         animation=gsap.timeline()
-        for(const {name,pivot,part} of props){
+        for(const {name,pivot,part,glow} of props){
             part.position.fromArray(pivot);part.rotation.set(0,0,0);part.scale.set(1,1,1)
-            if(name==='puppy'){
+            if(glow){
+                animation.fromTo(glow,{value:.86},{value:4,duration:.32,ease:'sine.out'},0)
+                animation.to(glow,{value:.86,duration:1.05,ease:'sine.inOut'},1.2)
+            }else if(name==='puppy'){
                 animation.to(part.rotation,{z:.32,y:-.24,duration:.38,ease:'back.out(1.6)'},0)
                 animation.to(part.rotation,{z:0,y:0,duration:.6},1.35)
             }else if(name==='flames'){

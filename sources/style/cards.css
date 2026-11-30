@@ -3,7 +3,7 @@ dialog.flight-letter[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
 .flight-letter::backdrop{background:#241f35b8}
 .flight-letter .letter-pages{min-height:0;overflow:auto;overscroll-behavior:contain}
 .flight-letter .letter-sheet{margin:10px 10px 0;padding:0 0 10px;text-align:center;color:var(--card-ink);border:1px solid currentColor}
-.flight-letter .letter-illustration{position:static;display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
+.flight-letter .letter-illustration{position:static;display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;background-size:cover}
 .flight-letter .letter-title{margin:17px 12px 4px;font:italic 500 clamp(29px,8vw,42px)/1.03 Georgia,serif;letter-spacing:-.04em;color:inherit}
 .flight-letter .letter-title:focus{outline:0}
 .flight-letter .letter-subtitle{margin:9px 12px 15px;font:16px/1.32 Georgia,serif}
@@ -13,6 +13,7 @@ dialog.flight-letter[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}
 .flight-letter .inside .letter-title{margin:0 0 19px;font-size:clamp(26px,6.5vw,34px)}
 .flight-letter .letter-message,.flight-letter .letter-signature{margin:0 0 13px;font:17px/1.48 Georgia,serif}
 .flight-letter .letter-signature{margin:19px 0 0;font-style:italic;color:#71494a}
+.flight-letter .letter-source{display:inline-block;margin-top:14px;padding:8px 0;color:#65554b;font:650 12px/1.4 Nunito,system-ui,sans-serif;text-underline-offset:3px}
 .flight-letter .letter-actions{display:flex;justify-content:center;padding:7px 12px;background:var(--card-paper)}
 .flight-letter button{height:44px;min-width:44px;cursor:pointer;touch-action:manipulation}
 .flight-letter .letter-turn{padding:0 24px;border:0;border-radius:4px;background:var(--card-ink);color:var(--card-paper);font:800 15px Nunito,system-ui,sans-serif}

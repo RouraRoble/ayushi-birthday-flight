@@ -41,7 +41,7 @@ export class Rendering
             canvas: this.game.canvasElement,
             powerPreference: 'high-performance',
             forceWebGL: false,
-            antialias: this.game.viewport.pixelRatio < 2
+            antialias: this.game.quality.level === 0 && this.game.viewport.pixelRatio < 2
         })
         this.renderer.setSize(this.game.viewport.width, this.game.viewport.height)
         this.renderer.setPixelRatio(this.game.viewport.pixelRatio)
@@ -65,7 +65,10 @@ export class Rendering
         }
 
         await this.renderer.init()
-        await this.renderer.setAnimationLoop((elapsedTime) => { this.game.ticker.update(elapsedTime) })
+        await this.renderer.setAnimationLoop((elapsedTime) => {
+            if(document.hidden || document.querySelector('dialog[open]')) return
+            this.game.ticker.update(elapsedTime)
+        })
     }
 
     setPostprocessing()
@@ -73,6 +76,7 @@ export class Rendering
         this.postProcessing = new THREE.RenderPipeline(this.renderer)
 
         const scenePass = pass(this.game.scene, this.game.view.camera)
+        this.scenePass = scenePass
         const scenePassColor = scenePass.getTextureNode('output')
 
         this.bloomPass = bloom(scenePassColor)
@@ -165,8 +169,26 @@ export class Rendering
         this.renderer.setPixelRatio(this.game.viewport.pixelRatio)
     }
 
-    async render()
+    async preparePortal(portal)
     {
+        // Compile the distant mosaic for the actual scene pass before giving the player control.
+        const preview = new THREE.Mesh(portal.geometry, portal.material)
+        preview.frustumCulled = false
+        const renderer = this.renderer
+        const target = renderer.getRenderTarget()
+        this.preparing = true
+        renderer.setRenderTarget(this.scenePass.renderTarget)
+        try {
+            await renderer.compileAsync(preview, this.game.view.camera, this.game.scene)
+        } finally {
+            renderer.setRenderTarget(target)
+            this.preparing = false
+        }
+    }
+
+    render()
+    {
+        if(this.preparing) return
         // this.renderer.render(this.game.scene, this.game.view.camera)
         this.postProcessing.render()
 

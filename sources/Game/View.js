@@ -189,6 +189,8 @@ export class View
         ]
 
         this.optimalArea.floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
+        this.optimalArea.screenCorners = [[1,-1],[-1,-1],[-1,1],[1,1]].map(([x,y]) => new THREE.Vector2(x*1.12,y*1.12))
+        this.optimalArea.groundCorner = new THREE.Vector3()
 
         // // Helper
         // this.optimalArea.quad2Helper = {}
@@ -592,13 +594,14 @@ export class View
 
         this.game.inputs.events.on('viewMapPointer', (action) =>
         {
+            if(this.game.birthday?.kind) return
             if(this.mode === View.MODE_DEFAULT)
             {
                 // Focus point
                 if(action.active)
                 {
                     // Map
-                    if(!this.game.birthday?.kind && (this.game.inputs.pointer.mode === Pointer.MODE_MOUSE || this.game.inputs.pointer.touches.length >= 2))
+                    if(this.game.inputs.pointer.mode === Pointer.MODE_MOUSE || this.game.inputs.pointer.touches.length >= 2)
                     {
                         this.focusPoint.isTracking = false
                         
@@ -659,8 +662,9 @@ export class View
 
         }
 
-        const easing = this.game.birthday?.kind && !this.game.birthday.dockFocus
-            ? 1 : Math.min(1, remap(this.focusPoint.easing, 0, 1, 1, this.game.ticker.delta * 10))
+        const navigation = this.game.birthday?.navigation
+        const freeOrFlying = navigation && (!navigation.following || navigation.planeCentered || !this.game.birthday.dockFocus)
+        const easing = freeOrFlying ? 1 : Math.min(1, remap(this.focusPoint.easing, 0, 1, 1, this.game.ticker.delta * 10))
         
         const newSmoothFocusPoint = this.focusPoint.smoothedPosition.clone().lerp(this.focusPoint.position, easing)
 
@@ -764,10 +768,18 @@ export class View
             .copy(this.optimalArea.basePosition)
             .add(new THREE.Vector3(this.focusPoint.smoothedPosition.x, 0, this.focusPoint.smoothedPosition.z))
 
-        for(const point of this.optimalArea.quad2)
+        for(const [index,point] of this.optimalArea.quad2.entries())
         {
-            point.offseted.x = point.base.x + this.focusPoint.position.x
-            point.offseted.y = point.base.y + this.focusPoint.position.z
+            if(navigation) {
+                // Ground culling must follow the visible camera, including its altitude and bearing.
+                const area=this.optimalArea
+                area.raycaster.setFromCamera(area.screenCorners[index],this.camera)
+                if(area.raycaster.ray.intersectPlane(area.floorPlane,area.groundCorner))
+                    point.offseted.set(area.groundCorner.x,area.groundCorner.z)
+            } else {
+                point.offseted.x = point.base.x + this.focusPoint.position.x
+                point.offseted.y = point.base.y + this.focusPoint.position.z
+            }
         }
 
         // Helper

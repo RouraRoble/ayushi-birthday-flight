@@ -15,6 +15,10 @@
 .hangar-bar button,#flight-strip button,.mail-panel button,.hangar-dialog button{min-height:44px;border:0;font:800 14px/1.15 Nunito,system-ui,sans-serif;cursor:pointer}
 .hangar-bar button{border-radius:22px;padding:0 12px;background:#292031ed;color:#fff3df;box-shadow:inset 0 0 0 1px #fbe9da44}
 .hangar-bar [aria-pressed=true]{background:#fff1d8;color:#37283e}
+.hangar-bar #center-flight{width:44px;padding:0;display:grid;place-items:center;color:#ffe1a1}
+.hangar-bar #center-flight.away{background:#ffe4ad;color:#35293f}
+.birthday-mission .experience{cursor:grab;touch-action:none}
+.birthday-mission .experience:active{cursor:grabbing}
 .hangar-gate{bottom:max(20px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));display:grid;pointer-events:none;color:#fff5df;text-shadow:0 2px 5px #302237}
 .hangar-gate strong{font:700 clamp(26px,5.5vw,42px)/1 "Amatic SC",serif}.hangar-gate span{margin-top:4px;font-size:14px}
 .game .menu-trigger,.game .map-trigger,.game .touch-buttons,.game .notifications{display:none!important}
@@ -31,6 +35,9 @@
     cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent
 }
 .destination-post::after{content:"";position:absolute;left:calc(50% - 4px);bottom:-4px;width:7px;height:7px;transform:rotate(45deg);background:#332a3b;border:solid #f6dfbc85;border-width:0 1px 1px 0;pointer-events:none}
+.destination-post.postcard-button{background:#fff2d7;color:#342638;border:1px solid #594452;box-shadow:0 2px 0 #493744,0 4px 10px #27182b55}
+.destination-post::after{background:#fff2d7;border-color:#594452}
+.destination-post.offscreen::after{display:none}
 .postcard-mini{position:relative;display:grid;width:39px;padding:2px 2px 3px;gap:2px;flex:none;box-sizing:border-box;background:var(--card-paper);color:var(--card-ink);border:1px solid #fff3ddc9;box-shadow:1px 2px 2px #1a152e77;transform:rotate(-5deg);transition:transform .18s ease-out}
 .postcard-mini{pointer-events:none;user-select:none}
 .postcard-prompt{white-space:nowrap}

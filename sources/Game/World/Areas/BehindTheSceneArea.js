@@ -48,7 +48,7 @@ export class BehindTheSceneArea extends Area
         const geometry = new PortalSlabsGeometry(1.5, 6)
         
         // Material
-        const material = new THREE.MeshBasicMaterial({ wireframe: false })
+        const material = new THREE.MeshBasicNodeMaterial()
         const effectVarying = varying(float())
         this.vehicleRelativePosition = uniform(vec2())
         this.bloomColor = uniform(color('#6053ff'))
@@ -160,9 +160,9 @@ export class BehindTheSceneArea extends Area
         this.vehicleRelativePosition.value.x = this.game.physicalVehicle.position.x - this.slabs.position.x
         this.vehicleRelativePosition.value.y = this.game.physicalVehicle.position.z - this.slabs.position.z
 
-        const viewOffset = new THREE.Vector2(this.game.view.focusPoint.smoothedPosition.x, this.game.view.focusPoint.smoothedPosition.z)
-        viewOffset.rotateAround(new THREE.Vector2(), Math.PI * 0.25)
-        this.starsOffset.value.x = viewOffset.x * 0.1
-        this.starsOffset.value.y = viewOffset.y * 0.1
+        const {x,z}=this.game.view.focusPoint.smoothedPosition
+        const angle=this.game.view.spherical.theta
+        const sine=Math.sin(angle),cosine=Math.cos(angle)
+        this.starsOffset.value.set((x*cosine-z*sine)*.1,(x*sine+z*cosine)*.1)
     }
 }

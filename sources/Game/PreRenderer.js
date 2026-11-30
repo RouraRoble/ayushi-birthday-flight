@@ -31,5 +31,7 @@ export class PreRenderer
         // Hide back
         for(const child of invisibles)
             child.visible = false
+        cubeCamera.removeFromParent()
+        renderTarget.dispose()
     }
 }

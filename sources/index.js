@@ -25,6 +25,19 @@ game.ready.catch(error => {
         const button = document.createElement('button')
         button.textContent=label;button.onclick=select;return button
     }
+    const map=document.getElementById('mail-album')
+    const mapButton=document.getElementById('mailbox')
+    mapButton.hidden=false
+    mapButton.onclick=()=>{
+        document.getElementById('sector-map').hidden=true
+        map.querySelector('details').hidden=true
+        document.getElementById('atlas-note').textContent='Elige una escala del viaje en postales.'
+        document.getElementById('album-items').replaceChildren(...birthdayCardCities.map((city,i)=>
+            action(city,()=>{map.close();arrive(i)})))
+        document.getElementById('atlas-phrase').textContent='Cartas leídas · '+album.read.size+' de 5'
+        if(!map.open)map.showModal()
+    }
+    document.getElementById('album-close').onclick=()=>map.close()
     function arrive(index){
         const city=birthdayCardCities[index],next=(index+1)%birthdayCardCities.length
         album.arrive(index)

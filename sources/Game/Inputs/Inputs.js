@@ -159,7 +159,7 @@ export class Inputs
 
         this.events.on('nipplePointer', (action) =>
         {
-            if(this.mode !== Inputs.MODE_TOUCH)
+            if(this.mode !== Inputs.MODE_TOUCH || this.game.birthday?.kind)
                 return
                 
             this.nipple.updateFromPointer(this.pointer, action)

@@ -42,7 +42,8 @@ export class BirthdayWords {
         const nameCenter=originals[0].position.clone().lerp(originals.at(-1).position,.5)
         nameCenter.y=.06
         this.welcomeIndex=boards.length
-        boards.push({data:{word:'AYUSHI KANDA',action:'Mover las letras de Ayushi'},center:nameCenter,angle:original.rotation.y,maxWidth:13})
+        boards.push({data:{word:'AYUSHI KANDA',action:'Tocar'},center:nameCenter,angle:original.rotation.y,maxWidth:13})
+        this.scattering=new Set()
         for(const item of originals){
             item.userData.object.visual.object3D.removeFromParent()
             item.userData.object.physical.body.setEnabled(false)
@@ -65,17 +66,20 @@ export class BirthdayWords {
                 mesh.scale.setScalar(scale); mesh.position.copy(home); mesh.quaternion.copy(orientation)
                 mesh.castShadow = mesh.receiveShadow = true
                 game.scene.add(mesh)
-                if(index!==this.welcomeIndex)return [{mesh}]
+                if(index!==this.welcomeIndex)return [{mesh,home,orientation}]
                 const body = world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(home.x,home.y,home.z).setRotation(orientation))
                 world.createCollider(R.ColliderDesc.cuboid(size.x*scale*.47,size.y*scale*.48,size.z*scale*.48)
                     .setCollisionGroups(game.physics.categories.object).setFriction(.62).setRestitution(.23).setMass(.18),body)
                 return [{ mesh, body, home, orientation }]
             })
-            const peg = center.clone(); peg.y += 2.05
-            const point = game.interactivePoints.create(peg,data.action,InteractivePoints.ALIGN_RIGHT,
-                InteractivePoints.STATE_CONCEALED,()=>activate(index))
-            point.radius = 6.7
-            point.intersect.shape.radius = 1.2
+            let point=null
+            if(index===this.welcomeIndex){
+                const peg=center.clone();peg.y+=2.05
+                point=game.interactivePoints.create(peg,data.action,InteractivePoints.ALIGN_RIGHT,
+                    InteractivePoints.STATE_CONCEALED,()=>activate(index))
+                point.radius=6.7
+                point.intersect.shape.radius=1.2
+            }
             const axis=new THREE.Vector3(width*scale/2,0,0).applyQuaternion(orientation)
             const mid=center.clone()
             mid.y+=Math.max(...shapes.filter(Boolean).map(shape=>shape.size.y))*scale*.5
@@ -85,8 +89,8 @@ export class BirthdayWords {
         this.pickable=this.items.flatMap(word=>word.letters.map(letter=>letter.mesh))
         game.ticker.events.on('tick',()=>this.update(game.ticker.delta),8)
     }
-    cityNearTap(x,y,rect,camera) {
-        let nearest=null, best=22*22
+    cityNearTap(x,y,rect,camera,radius) {
+        let nearest=null, best=radius*radius
         const screen=p=>{
             const v=p.clone().project(camera)
             return v.set((v.x+1)*rect.width*.5+rect.left,(1-v.y)*rect.height*.5+rect.top,v.z)
@@ -101,6 +105,12 @@ export class BirthdayWords {
         }
         return nearest
     }
+    scatter(index) {
+        const word=this.items[index]
+        if(word.age>=0)return
+        word.age=0
+        this.scattering.add(word)
+    }
     bounceWelcome() {
         const word = this.items[this.welcomeIndex]
         if(word.age>=0) return
@@ -114,6 +124,21 @@ export class BirthdayWords {
     }
     update(dt) {
         if(this.game.reveal.step<2) return
+        for(const city of this.scattering){
+            city.age+=dt
+            city.letters.forEach(({mesh,home,orientation},i)=>{
+                const t=THREE.MathUtils.clamp((city.age-i*.025)/1.15,0,1)
+                const arc=4*t*(1-t)
+                mesh.position.copy(home)
+                mesh.position.x+=arc*Math.sin(2.37*i+.8)*.76
+                mesh.position.z+=arc*Math.cos(2.37*i+.8)*.54
+                mesh.position.y+=arc*(.8+(i%3)*.36)
+                mesh.quaternion.copy(orientation)
+                mesh.rotateZ(arc*Math.cos(2.37*i+.8)*.79)
+                mesh.rotateX(arc*Math.sin(i+.4)*.52)
+            })
+            if(city.age>=1.15+(city.letters.length-1)*.025){city.age=-1;this.scattering.delete(city)}
+        }
         const player=this.game.player.position, R=this.game.RAPIER
         const word=this.items[this.welcomeIndex]
         const near=word.letters.some(({home})=>Math.abs(home.y-player.y)<3.5 && (home.x-player.x)**2+(home.z-player.z)**2<1.55**2)

@@ -21,7 +21,8 @@ export class Viewport
         this.ratio = this.width / this.height
 
         this.pixelRatioPure = window.devicePixelRatio
-        this.pixelRatioMax = 2
+        // At high density the mobile scene draws 40% of its former pixels. DOM text stays native.
+        this.pixelRatioMax = matchMedia('(pointer: coarse)').matches ? 2 * Math.sqrt(.4) : 2
         this.pixelRatio = Math.min(this.pixelRatioPure, this.pixelRatioMax)
     }
 
