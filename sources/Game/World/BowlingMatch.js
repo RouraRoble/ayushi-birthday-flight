@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu'
 import {action,el} from '../ArcadeDialog.js'
-import {finishScore,openScores} from '../Scoreboard.js'
+import {beginScore,finishScore,openScores} from '../Scoreboard.js'
 
 const up = new THREE.Vector3(0,1,0)
 const clamp = THREE.MathUtils.clamp
@@ -52,6 +52,7 @@ export class BowlingMatch {
         if(restore)this.game.birthday.visitBuilding(this.lane.launchPoint,'Bolera')
     }
     start() {
+        this.ticket=beginScore('bowling')
         this.lane.restart()
         this.throws=0;this.phase='ready';this.setAngle(0)
         this.refresh()
@@ -113,7 +114,7 @@ export class BowlingMatch {
         const count=this.lane.pins.items.filter(pin=>pin.isDown).length
         if(this.elapsed<2.7 || (count!==10 && this.elapsed<5.3 && !this.lane.ball.body.isSleeping()))return
         if(count===10 || this.throws===2) {
-            this.phase='done';this.refresh();finishScore('bowling',count,this.throws)
+            this.phase='done';this.refresh();finishScore('bowling',count,this.throws,this.ticket)
         } else {
             this.lane.ball.reset();this.phase='ready';this.refresh()
         }

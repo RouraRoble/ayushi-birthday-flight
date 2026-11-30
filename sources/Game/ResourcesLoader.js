@@ -4,6 +4,24 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import * as THREE from 'three/webgpu'
 import { Game } from './Game.js'
 
+class AirfieldTextureLoader extends KTX2Loader {
+    init() {
+        if(!this.transcoderPending){
+            const binary=new THREE.FileLoader(this.manager).setResponseType('arraybuffer')
+            this.transcoderPending=binary.loadAsync(this.transcoderPath+'basis_transcoder.wasm').then(bytes=>{
+                this.workerPool.setWorkerCreator(()=>{
+                    const worker=new Worker(this.transcoderPath+'texture-worker.js')
+                    const copy=bytes.slice(0)
+                    worker.postMessage({type:'init',config:this.workerConfig,transcoderBinary:copy},[copy])
+                    return worker
+                })
+            })
+        }
+        return this.transcoderPending
+    }
+    dispose(){this.workerPool.dispose()}
+}
+
 export class ResourcesLoader
 {
     constructor()
@@ -26,7 +44,7 @@ export class ResourcesLoader
         }
         else if(_type === 'textureKtx')
         {
-            loader = new KTX2Loader()
+            loader = new AirfieldTextureLoader()
             loader.setTranscoderPath('./basis/')
             loader.detectSupport(this.game.rendering.renderer)
         }

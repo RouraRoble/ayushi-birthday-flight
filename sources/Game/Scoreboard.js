@@ -36,25 +36,42 @@ export function better(board, a, b) {
     return board === 'flight' ? a.extra > b.extra : a.extra < b.extra
 }
 const sending = new Map()
+const timers=new Map()
 async function request(board, options = {}) {
     const res = await fetch(endpoint(board), {...options, cache:'no-store', signal:AbortSignal.timeout(10000)})
-    if (!res.ok) throw new Error(String(res.status))
     const result = await res.json()
-    if (!Array.isArray(result.rows)) throw new Error('Marcador pendiente')
-    return result.rows
+    if (!res.ok) throw Object.assign(new Error(result.error || 'Marcador pendiente'),{status:res.status,sitekey:result.sitekey,retry:Number(res.headers.get('Retry-After'))})
+    return result
 }
-async function flush(board) {
+function post(board,data) {
+    return request(board,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+}
+export function beginScore(board) {
+    return post(board,{action:'start',token:token()}).then(data=>data.ticket).catch(()=>null)
+}
+async function flush(board,challenge) {
     if (sending.has(board)) return sending.get(board)
     const task = (async () => {
         const alias = get('alias','')
         let pending
         while (alias && (pending = get('pending-' + board, null))) {
-            await request(board, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({...pending, alias, token:token()})})
+            if(!pending.ticket){put('pending-'+board,null);continue}
+            await post(board,{...pending,alias,token:token(),challenge})
+            challenge=undefined
             if (get('pending-' + board, null)?.id === pending.id) put('pending-' + board, null)
         }
     })()
     sending.set(board, task)
-    try { return await task } finally { sending.delete(board) }
+    try{
+        await task
+        clearTimeout(timers.get(board));timers.delete(board)
+    }catch(error){
+        if((!error.status || error.status===429 || error.status>=500) && navigator.onLine && !timers.has(board)){
+            const ms=Math.min(601000,Math.max(60000,(error.retry||0)*1000+1000))
+            timers.set(board,setTimeout(()=>{timers.delete(board);retryPending()},ms))
+        }
+        throw error
+    }finally{sending.delete(board)}
 }
 function retryPending() {
     if (get('alias','')) for (const board of Object.keys(titles)) {
@@ -64,9 +81,11 @@ function retryPending() {
 window.addEventListener('online',retryPending)
 window.addEventListener('pageshow',retryPending)
 
-export function finishScore(board, points, extra) {
-    const score = {points, extra, id:Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-')}
-    if (better(board, score, get('pending-' + board,null))) put('pending-' + board,score)
+export async function finishScore(board, points, extra, round, proof={}) {
+    const ticket=await round
+    const score = {points,extra,ticket,...proof,id:Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-')}
+    const pending=get('pending-'+board,null)
+    if (ticket && (!pending?.ticket || better(board,score,pending))) put('pending-'+board,score)
     if (better(board, score, get('best-' + board,null))) put('best-' + board,score)
     openScores(board,score)
 }
@@ -75,7 +94,11 @@ export function openScores(initial = 'flight', latest = null) {
     const {dialog,body} = arcadeDialog('Tablón de récords')
     dialog.classList.add('shared-scores')
     let generation = 0
-    async function show(board) {
+    let challengeWidget=null
+    const releaseWidget=()=>{if(challengeWidget!==null){window.turnstile?.remove(challengeWidget);challengeWidget=null}}
+    dialog.addEventListener('close',releaseWidget,{once:true})
+    async function show(board,challenge) {
+        releaseWidget()
         const version = ++generation
         const tabs = el('nav',null,'score-tabs')
         tabs.setAttribute('aria-label','Clasificaciones')
@@ -88,7 +111,8 @@ export function openScores(initial = 'flight', latest = null) {
         if (latest && board === initial) body.append(el('p','Tu partida · ' + describe(board,latest),'your-score'))
         const best=get('best-'+board,null)
         if(best)body.append(el('p','Tu récord · '+describe(board,best),'your-score'))
-        const pending = get('pending-' + board,null)
+        let pending = get('pending-' + board,null)
+        if(pending && !pending.ticket){put('pending-'+board,null);pending=null}
         const alias = get('alias','')
         if (pending && !alias) {
             const form = el('form',null,'score-form'), label = el('label','¿Con qué nombre juegas?')
@@ -113,20 +137,49 @@ export function openScores(initial = 'flight', latest = null) {
         const table = el('ol',null,'score-table')
         body.append(status,table)
         try {
-            if (alias && pending) await flush(board)
-            const rows = await request(board)
+            if (alias && pending) await flush(board,challenge)
+            const {rows} = await request(board)
+            if(!Array.isArray(rows))throw new Error('Marcador pendiente')
             if (!dialog.open || version !== generation) return
             status.textContent = alias && pending ? 'Récord guardado para ' + alias + '.' : rows.length ? 'Mejores marcas' : 'El tablón espera su primera marca.'
+            if(latest && board===initial && !latest.ticket)status.textContent='Récord en este dispositivo. Inicia la próxima partida con conexión para entrar en el tablón.'
             for (const [i,row] of rows.entries()) {
                 const entry = el('li')
                 entry.append(el('span',String(i + 1)),el('strong',row.alias),el('span',describe(board,row)))
                 table.append(entry)
             }
-        } catch {
+        } catch(error) {
             if (!dialog.open || version !== generation) return
+            if(error.status===428 && error.sitekey && pending) {
+                status.textContent='Confirma que eres una persona para publicar la marca.'
+                const mount=el('div');body.append(mount)
+                try{
+                    await turnstileReady()
+                    if(!dialog.open || version!==generation)return
+                    challengeWidget=window.turnstile.render(mount,{sitekey:error.sitekey,action:'hangar_score',cData:pending.ticket,
+                        callback:answer=>show(board,answer),'error-callback':()=>{status.textContent='Verificación pendiente. Puedes reintentarla.';return true}})
+                }catch{status.textContent='No se ha podido cargar la verificación.'}
+            }else if(error.status===409 || error.status===400) {
+                if(get('pending-'+board,null)?.id===pending?.id)put('pending-'+board,null)
+                status.textContent='La marca queda en este dispositivo. Juega otra partida para entrar en el tablón.'
+            }else if(error.status===429)status.textContent='Hay muchas partidas seguidas. Tu marca está guardada aquí. Vuelve a intentarlo en unos minutos.'
+            else
             status.textContent = pending ? 'Tu partida está en este dispositivo. Se enviará cuando haya conexión y tenga nombre.' : 'No se ha podido consultar el tablón.'
             body.append(action('Reintentar', () => show(board)))
         }
     }
     show(initial)
+}
+let turnstileLoad
+function turnstileReady(){
+    if(window.turnstile)return Promise.resolve()
+    if(!turnstileLoad)turnstileLoad=new Promise((resolve,reject)=>{
+        const script=el('script')
+        script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+        script.async=true
+        script.onload=()=>window.turnstile.ready(resolve)
+        script.onerror=()=>{script.remove();turnstileLoad=null;reject(new Error('Verificación pendiente'))}
+        document.head.append(script)
+    })
+    return turnstileLoad
 }

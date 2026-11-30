@@ -1,3 +1,4 @@
+import { browserStorage } from './BrowserStorage.js'
 import { Game } from './Game.js'
 import gsap from 'gsap'
 import { remapClamp, smallestAngle } from './utilities/maths.js'
@@ -330,12 +331,12 @@ export class Player
     {
         this.distanceDriven = {}
 
-        const localDistanceDriven = localStorage.getItem('distanceDriven')
+        const localDistanceDriven = browserStorage.getItem('distanceDriven')
         this.distanceDriven.value = localDistanceDriven ? parseInt(localDistanceDriven) : 0
         this.distanceDriven.floored = Math.floor(this.distanceDriven.value)
         this.distanceDriven.reset = () =>
         {
-            localStorage.removeItem('distanceDriven')
+            browserStorage.removeItem('distanceDriven')
             this.distanceDriven.value = 0
             this.distanceDriven.floored = 0
         }
@@ -454,7 +455,7 @@ export class Player
 
     setTimePlayed()
     {
-        const localTimePlayed = localStorage.getItem('timePlayed')
+        const localTimePlayed = browserStorage.getItem('timePlayed')
         this.timePlayed = {}
         this.timePlayed.all = localTimePlayed ? parseFloat(localTimePlayed) : 0
         this.timePlayed.session = 0
@@ -462,7 +463,7 @@ export class Player
 
         setInterval(() =>
         {
-            localStorage.setItem('timePlayed', this.timePlayed.all)
+            browserStorage.setItem('timePlayed', this.timePlayed.all)
         }, 1000)
     }
 
@@ -661,7 +662,7 @@ export class Player
 
         if(flooredDistanceDriven !== this.distanceDriven.floored)
         {
-            localStorage.setItem('distanceDriven', flooredDistanceDriven)
+            browserStorage.setItem('distanceDriven', flooredDistanceDriven)
             this.distanceDriven.floored = flooredDistanceDriven
         }
         

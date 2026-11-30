@@ -11,7 +11,7 @@ import { FlightNavigation } from './FlightNavigation.js'
 import { InteractivePoints } from './InteractivePoints.js'
 import { facilities, placePins } from './AirfieldMap.js'
 import { gameNames, openGame } from './TerminalGames.js'
-import { finishScore, openScores } from './Scoreboard.js'
+import { beginScore, finishScore, openScores } from './Scoreboard.js'
 import { flightSpeed } from './FlightSpeed.js'
 import { approachLength, cruiseHeight, flightLift, manualApproachDistance, parkedHeight } from './FlightProfile.js'
 
@@ -457,6 +457,7 @@ export class BirthdayFlight {
         $('mail-title').focus({preventScroll:true})
     }
     launchChallenge(){
+        this.raceTicket=beginScore('flight')
         this.game.world.areas.bowling.match.leave(false)
         this.navigation.overview()
         this.kind='race';this.clearStars();this.city=0;this.flightTime=0;this.collected=0
@@ -745,7 +746,7 @@ export class BirthdayFlight {
         this.panel('UA 2911 · '+(won?'CONTRARRELOJ SUPERADA':'RUTA COMPLETADA')+' · '+'★'.repeat(awards)+'☆'.repeat(3-awards),phrase,
             'Tiempo '+formatTime(this.flightTime)+' · Tu récord '+formatTime(this.record)+' · '+this.collected+'/36 estrellas.',
             [button('Intentar otra vez',()=>this.launchChallenge()),button('Vuelo libre',()=>this.visit(this.city)),button('Tablón de récords',()=>openScores())])
-        finishScore('flight',Math.round(this.flightTime*1000),this.collected)
+        finishScore('flight',Math.round(this.flightTime*1000),this.collected,this.raceTicket)
     }
     startLoop(auto,destination=(this.city+1)%this.stops.length){
         const index=this.city

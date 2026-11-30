@@ -7,14 +7,35 @@ import scores from '../scripts/cloudflare/worker.js'
 function database() {
     const db=new DatabaseSync(':memory:')
     db.exec(readFileSync(new URL('../scripts/cloudflare/schema.sql',import.meta.url),'utf8'))
-    return {SCORES:{prepare(sql){
+    return {db,SCORES:{prepare(sql){
         const statement=db.prepare(sql)
-        return {bind(...args){return {run:()=>statement.run(...args),all:()=>({results:statement.all(...args)})}}}
+        return {bind(...args){return {run:()=>statement.run(...args),first:()=>statement.get(...args),all:()=>({results:statement.all(...args)})}}}
     }}}
 }
 const address='https://el-hangar-de-ayushi.pages.dev/api/scores?board='
-function submit(env,board,id,alias,points,extra) {
-    return scores.fetch(new Request(address+board,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:id.repeat(64),alias,points,extra})}),env)
+function post(env,board,payload) {
+    return scores.fetch(new Request(address+board,{method:'POST',headers:{'content-type':'application/json',Origin:'https://rouraroble.github.io'},body:JSON.stringify(payload)}),env)
+}
+async function start(env,board,id) {
+    const {ticket}=await (await post(env,board,{action:'start',token:id.repeat(64)})).json()
+    env.db.prepare('UPDATE score_sessions SET started=? WHERE ticket=?').run(Date.now()-90000,ticket)
+    return ticket
+}
+function solution(){
+    const layout='582103476',q=[[layout,'']],seen=new Set([layout])
+    for(const [a,path] of q){
+        if(a==='123456780')return {layout,path}
+        const z=a.indexOf('0')
+        for(let i=0;i<9;i++){
+            if(Math.abs(z%3-i%3)+Math.abs(Math.floor(z/3)-Math.floor(i/3))!==1)continue
+            const b=[...a];[b[z],b[i]]=[b[i],b[z]];const state=b.join('')
+            if(!seen.has(state)){seen.add(state);q.push([state,path+a[i]])}
+        }
+    }
+}
+async function submit(env,board,id,alias,points,extra,ticket) {
+    ticket??=Object.hasOwn({bowling:1,flight:1,puzzle:1},board)?await start(env,board,id):'unavailable'
+    return post(env,board,{ticket,token:id.repeat(64),alias,points,extra,...(board==='puzzle'?solution():{})})
 }
 test('Dos personas ven las mismas marcas y cada dispositivo conserva su mejor partida',async()=>{
     const env=database()
@@ -30,12 +51,33 @@ test('Dos personas ven las mismas marcas y cada dispositivo conserva su mejor pa
 test('El tiempo y las estrellas desempatan en la prueba correspondiente',async()=>{
     const env=database()
     for(const board of ['flight','puzzle']){
-        await submit(env,board,'c','Ventana',50000,12)
-        await submit(env,board,'d','Mochila',50000,18)
-        await submit(env,board,'e','Torre',53000,24)
+        const puzzle=board==='puzzle'
+        await submit(env,board,'c','Ventana',puzzle?10:50000,12)
+        await submit(env,board,'d','Mochila',puzzle?10:50000,18)
+        await submit(env,board,'e','Torre',puzzle?10:53000,24)
         const {rows}=await (await scores.fetch(new Request(address+board),env)).json()
         assert.deepEqual(rows.map(r=>r.alias),board==='flight'?['Mochila','Ventana','Torre']:['Ventana','Mochila','Torre'])
     }
+})
+test('El permiso de partida caduca, pertenece al jugador y admite reintentos idénticos',async()=>{
+    const env=database(),ticket=await start(env,'flight','a')
+    assert.equal((await submit(env,'flight','b','Otra',43000,36,ticket)).status,409)
+    assert.equal((await submit(env,'flight','a','Ayushi',43000,36,ticket)).status,200)
+    assert.equal((await submit(env,'flight','a','Ayushi',43000,36,ticket)).status,200)
+    assert.equal((await submit(env,'flight','a','Ayushi',42000,36,ticket)).status,409)
+    env.db.prepare('UPDATE score_sessions SET started=0 WHERE ticket=?').run(ticket)
+    assert.equal((await submit(env,'flight','a','Ayushi',43000,36,ticket)).status,409)
+})
+test('El puzle debe alcanzar el orden final y el límite restringe nuevos envíos',async()=>{
+    const env=database(),ticket=await start(env,'puzzle','f')
+    const payload={ticket,token:'f'.repeat(64),alias:'Piloto',points:10,extra:4500,layout:'582103476',path:'1111111111'}
+    assert.equal((await post(env,'puzzle',payload)).status,400)
+    Object.assign(payload,solution())
+    Object.assign(env,{TURNSTILE_SECRET:'local-unit-test',TURNSTILE_SITE_KEY:'local-unit-test'})
+    env.db.exec('UPDATE score_limits SET hits=16')
+    assert.equal((await post(env,'puzzle',payload)).status,428)
+    env.db.exec('UPDATE score_limits SET hits=80')
+    assert.equal((await post(env,'puzzle',payload)).status,429)
 })
 test('La API valida la modalidad, el nombre, la marca y el número de tiros',async()=>{
     const env=database()

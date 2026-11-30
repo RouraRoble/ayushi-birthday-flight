@@ -1,9 +1,9 @@
 import {el,action,arcadeDialog} from './ArcadeDialog.js'
-import {finishScore} from './Scoreboard.js'
+import {beginScore,finishScore} from './Scoreboard.js'
+import {carousels} from '../data/carousels.js'
 
 export const gameNames = {puzzle:'La cinta de maletas', noughts:'Tres en raya con la torre', sums:'La calculadora de embarque', bulletin:'Avisos de megafonía'}
 // All six boards are exactly ten legal moves from the ordered carousel.
-const carousels = ['582103476','152468730','410752863','150436728','235184760','012763548']
 const lines = ['012','345','678','036','147','258','048','246']
 const winner = board => lines.some(line => board[line[0]] && board[line[0]] === board[line[1]] && board[line[1]] === board[line[2]])
 const pad = n => String(n).padStart(2,'0')
@@ -24,7 +24,7 @@ export function openGame(id) {
     if (id === 'puzzle') {
         info.textContent = 'Toca una maleta junto al hueco. Ordénalas del 1 al 8 y deja el hueco abajo a la derecha.'
         board.className = 'tile-board carousel-board'
-        let layout, moves, start, initial
+        let layout, moves, start, initial, round, path
         function draw(focusTile) {
             const empty = layout.indexOf('0')
             board.replaceChildren(...layout.map((value,i) => {
@@ -33,11 +33,12 @@ export function openGame(id) {
                     if (!start) start = performance.now()
                     ;[layout[i],layout[empty]] = [layout[empty],layout[i]]
                     moves++
+                    if(path.length<4096)path+=value
                     draw(value)
                     if (layout.join('') === '123456780') {
                         for (const button of board.querySelectorAll('button')) button.disabled = true
                         feedback.textContent = '¡Ocho maletas en su sitio! ' + moves + ' movimientos.'
-                        finishScore('puzzle',moves,Math.max(1,Math.round(performance.now()-start)))
+                        finishScore('puzzle',moves,Math.max(1,Math.round(performance.now()-start)),round,{layout:initial,path})
                     }
                 })
                 const adjacent = Math.abs(i%3-empty%3) + Math.abs(Math.floor(i/3)-Math.floor(empty/3)) === 1
@@ -51,7 +52,7 @@ export function openGame(id) {
         }
         const startGame = fresh => {
             if (fresh) initial = sample(carousels.filter(v => v !== initial))
-            layout = initial.split(''); moves = 0; start = 0; draw()
+            layout = initial.split(''); moves = 0; start = 0; path=''; round=beginScore('puzzle');draw()
         }
         controls.append(action('Empezar de nuevo',() => startGame(false)),action('Otra combinación',() => startGame(true)))
         startGame(true)

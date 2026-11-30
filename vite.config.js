@@ -1,8 +1,17 @@
 import 'dotenv/config'
 import restart from 'vite-plugin-restart'
 import wasm from 'vite-plugin-wasm'
-import basicSsl from '@vitejs/plugin-basic-ssl'
-import { nodePolyfills } from 'vite-plugin-node-polyfills'
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
+
+// Basis generates decoder functions at runtime. Serve its code in a dedicated worker
+// with its own response policy, so the game itself never needs JavaScript eval.
+const textureWorker = 'basis/texture-worker.js'
+const workerBody = [
+    ...['EngineFormat','EngineType','TranscoderFormat','BasisFormat'].map(name =>
+        'const _'+name+' = '+JSON.stringify(KTX2Loader[name])+';'),
+    'importScripts("./basis_transcoder.js");',
+    '('+KTX2Loader.BasisWorker.toString()+')();'
+].join('\n')
 
 export default {
     root: 'sources/', // Sources files (typically where index.html is)
@@ -23,9 +32,17 @@ export default {
     },
     plugins:
     [
+        {
+            name:'hangar-texture-worker',
+            generateBundle(){this.emitFile({type:'asset',fileName:textureWorker,source:workerBody})},
+            configureServer(server){
+                server.middlewares.use('/'+textureWorker,(_req,res)=>{
+                    res.setHeader('Content-Type','text/javascript; charset=utf-8')
+                    res.end(workerBody)
+                })
+            }
+        },
         wasm(),
-        restart({ restart: [ '../static/**', ] }), // Restart server on static file change
-        nodePolyfills(),
-        // basicSsl()
+        restart({ restart: [ '../static/**', ] }) // Restart server on static file change
     ]
 }

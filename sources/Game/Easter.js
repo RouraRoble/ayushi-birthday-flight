@@ -72,18 +72,18 @@ export class Easter
                     }
 
                     // Update
-                    egg.discountElement.innerHTML = eggData.discount
-                    egg.usesCurrentElement.innerHTML = eggData.uses
-                    egg.usesTotalElement.innerHTML = eggData.max_uses
+                    egg.discountElement.textContent = eggData.discount
+                    egg.usesCurrentElement.textContent = eggData.uses
+                    egg.usesTotalElement.textContent = eggData.max_uses
 
                     if(eggData.uses >= eggData.max_uses)
                     {
-                        egg.descriptionElement.innerHTML = eggData.description ? eggData.description : '...'
+                        egg.descriptionElement.textContent = eggData.description || '...'
                         egg.element.classList.add('is-used')
                     }
                     else
                     {
-                        egg.descriptionElement.innerHTML = '...'
+                        egg.descriptionElement.textContent = '...'
                         egg.element.classList.remove('is-used')
                     }
 

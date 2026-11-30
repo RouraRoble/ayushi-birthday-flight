@@ -1,4 +1,5 @@
-import msgpack from 'msgpack-lite'
+import { browserStorage } from './BrowserStorage.js'
+import msgpack from 'msgpack-lite/dist/msgpack.min.js'
 import { v4 as uuidv4 } from 'uuid'
 import { Events } from './Events.js'
 import { Game } from './Game.js'
@@ -10,11 +11,11 @@ export class Server
         this.game = Game.getInstance()
 
         // Unique session ID
-        this.uuid = localStorage.getItem('uuid')
+        this.uuid = browserStorage.getItem('uuid')
         if(!this.uuid)
         {
             this.uuid = uuidv4()
-            localStorage.setItem('uuid', this.uuid)
+            browserStorage.setItem('uuid', this.uuid)
         }
 
         this.connected = false

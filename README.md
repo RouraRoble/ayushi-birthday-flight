@@ -12,6 +12,8 @@ En la **Bolera**, desliza la bola hacia los bolos o elige el ángulo y pulsa **L
 
 El **Tablón de récords** del menú comparte las mejores marcas de los bolos, las maletas y la contrarreloj. Elige un nombre al terminar la primera partida. El navegador lo recuerda y las siguientes marcas se guardan automáticamente en Cloudflare D1. [Jugar en Cloudflare](https://el-hangar-de-ayushi.pages.dev/).
 
+Empieza la partida con conexión para participar en el tablón. Si pierdes la conexión después de empezar, el navegador conserva la marca y vuelve a intentar enviarla. Los permisos de partida duran siete días. El servidor comprueba la modalidad, el resultado y los movimientos de las maletas, y limita los envíos repetidos.
+
 En **Contrarreloj**, recoge las 36 estrellas y llega a Tenerife en menos de un minuto. Activa **Turbo** para ganar tiempo y púlsalo de nuevo para volver a la velocidad de crucero. El reloj se para en las escalas y mientras consultas el mapa, una carta o el menú. Acierta la pregunta de cada ciudad para seguir. Puedes volver a intentarlo al final y mejorar tu récord.
 
 En móvil, mantén **Acelerar** y gira con las flechas. En ordenador, W o ↑ acelera, S o ↓ frena y A y D giran. El avión despega solo al avanzar. En vuelo puedes soltar el acelerador para quedarte a esa altura y mirar el paisaje. Pon rumbo a un aeródromo para descender y aterrizar. **Tomar los mandos** te devuelve el control durante un viaje automático. La contrarreloj y la luz del día están en **Menú**. La música empieza en silencio. Al pausarla y volver a activarla, *Take Me Home, Country Roads* continúa donde la dejaste.

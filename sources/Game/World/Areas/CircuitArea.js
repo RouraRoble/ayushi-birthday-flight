@@ -1188,30 +1188,21 @@ export class CircuitArea extends Area
             // Menu open => Update content
             else
             {
-                let html = ''
-                let rank = 1
-                
-                for(const score of scores)
-                {
-                    let flag = ''
-                    const country = this.menu.inputFlag.countries.get(score[1])
-
-                    if(country)
-                        flag = /* html */`<img width="27" height="18" src="${country.imageUrl}" loading="lazy">`
-
-                    html += /* html */`
-                        <tr>
-                            <td>${rank}</td>
-                            <td>${flag}</td>
-                            <td>${score[0]}</td>
-                            <td>${timeToRaceString(score[2] / 1000)}</td>
-                        </tr>
-                    `
-
-                    rank++
+                const rows=document.createDocumentFragment()
+                for(const [i,score] of scores.entries()){
+                    const row=document.createElement('tr')
+                    row.insertCell().textContent=String(i+1)
+                    const flagCell=row.insertCell(),country=this.menu.inputFlag.countries.get(score[1])
+                    if(country){
+                        const flag=document.createElement('img')
+                        flag.width=27;flag.height=18;flag.alt='';flag.loading='lazy';flag.src=country.imageUrl
+                        flagCell.append(flag)
+                    }
+                    row.insertCell().textContent=score[0]
+                    row.insertCell().textContent=timeToRaceString(score[2]/1000)
+                    rows.append(row)
                 }
-
-                this.menu.leaderboardElement.innerHTML = html
+                this.menu.leaderboardElement.replaceChildren(rows)
 
                 if(scores.length)
                     this.menu.leaderboardContainerElement.classList.remove('has-no-score')
