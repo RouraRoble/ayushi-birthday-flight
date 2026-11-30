@@ -104,7 +104,7 @@ export class BirthdayFlight {
         const setBoost=on=>{
             this.boosting=on
             boost.setAttribute('aria-pressed',String(on))
-            boost.textContent=on?'Aflojar':'Acelerar'
+            boost.textContent=on?'Quitar turbo':'Turbo'
         }
         boost.onclick=()=>setBoost(!this.boosting)
         for(const [id,action] of [['turn-left','left'],['turn-right','right'],['throttle','forward']]){
@@ -385,7 +385,7 @@ export class BirthdayFlight {
         this.place.copy(p);this.place.y+=1.04
         this.attitude.reset(this.heading);this.speed=0;this.boosting=false;this.aim=null
         $('race-boost').setAttribute('aria-pressed','false')
-        $('race-boost').textContent='Acelerar'
+        $('race-boost').textContent='Turbo'
         this.body.setBodyType(this.game.RAPIER.RigidBodyType.KinematicPositionBased,true)
         this.body.setEnabledRotations(true,true,true,true)
         this.game.physicalVehicle.moveTo(this.place,-this.heading)
@@ -406,12 +406,12 @@ export class BirthdayFlight {
     launchChallenge(){
         this.kind='race';this.clearStars();this.city=0;this.flightTime=0;this.collected=0
         this.depart(true)
-        this.tell('Llega a Tenerife en un minuto. Sigue las estrellas y pulsa «Acelerar» para ganar tiempo.')
+        this.tell('Llega a Tenerife en un minuto. Sigue las estrellas y pulsa «Turbo» para ganar tiempo.')
     }
     choosePilot(auto) {
         if(!auto){
             this.returning=false;this.boosting=false
-            $('race-boost').setAttribute('aria-pressed','false');$('race-boost').textContent='Acelerar'
+            $('race-boost').setAttribute('aria-pressed','false');$('race-boost').textContent='Turbo'
         }
         this.game.view.focusPoint.isTracking=true
         this.auto=auto;this.aim=null;this.joinU=null

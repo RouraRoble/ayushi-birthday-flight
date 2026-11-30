@@ -6,7 +6,7 @@ Para jugar en local, haz doble clic en **Abrir el hangar.cmd** para jugar en est
 
 Al cargar, el avión espera en Barcelona con los mandos en tus manos. Con **Piloto automático** sale hacia Londres. Después vienen Bilbao, Agra, Nueva York y Tenerife. Toca el monumento o la postal al aterrizar para ver la portada. **Leer carta** abre la felicitación y **×** la cierra. En **Mapa** puedes poner rumbo a otra ciudad y volver a las que ya has descubierto.
 
-En **Contrarreloj**, recoge las 36 estrellas y llega a Tenerife en menos de un minuto. **Acelerar** aumenta la velocidad y **Aflojar** la reduce. El reloj se para en las escalas y mientras consultas el mapa, una carta o el menú. Acierta la pregunta de cada ciudad para seguir. Puedes volver a intentarlo al final y mejorar tu récord.
+En **Contrarreloj**, recoge las 36 estrellas y llega a Tenerife en menos de un minuto. Activa **Turbo** para ganar tiempo y púlsalo de nuevo para volver a la velocidad de crucero. El reloj se para en las escalas y mientras consultas el mapa, una carta o el menú. Acierta la pregunta de cada ciudad para seguir. Puedes volver a intentarlo al final y mejorar tu récord.
 
 En móvil, mantén **Acelerar** y gira con las flechas. En ordenador, W o ↑ acelera, S o ↓ frena y A y D giran. Al soltar el acelerador el avión pierde velocidad hasta pararse. **Tomar los mandos** te devuelve el control durante un viaje automático. La contrarreloj y la luz del día están en **Menú**. La música empieza en silencio. Al pausarla y volver a activarla, *Take Me Home, Country Roads* continúa donde la dejaste.
 
