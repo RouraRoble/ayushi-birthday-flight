@@ -91,3 +91,22 @@ test('La base comprueba el recibo incluso para las versiones anteriores del tabl
     assert.throws(()=>write.run('bowling','fixture','Piloto',10,1,-10,1,Date.now()),/unverified finish/)
     assert.equal(db.prepare('SELECT COUNT(*) AS total FROM best_scores').get().total,0)
 })
+test('Turnstile debe confirmar el dominio, la acción y la partida antes de aceptar la marca',async(t)=>{
+    const env=Object.assign(database(),{TURNSTILE_SECRET:'test-only-private',TURNSTILE_SITE_KEY:'test-only-public'})
+    const ticket=await start(env,'bowling','a')
+    const receipt={success:true,hostname:'rouraroble.github.io',action:'hangar_score',cdata:ticket}
+    let verified={...receipt}
+    t.mock.method(globalThis,'fetch',async(url,options)=>{
+        assert.equal(url,'https://challenges.cloudflare.com/turnstile/v0/siteverify')
+        assert.equal(options.body.get('secret'),env.TURNSTILE_SECRET)
+        return Response.json(verified)
+    })
+    env.db.exec('UPDATE score_limits SET hits=16')
+    const round={ticket,token:'a'.repeat(64),alias:'Piloto',points:10,extra:1,challenge:'unit-test-response'}
+    for(const difference of [{success:false},{hostname:'example.org'},{action:'other'},{cdata:'other'}]){
+        verified={...receipt,...difference}
+        assert.equal((await post(env,'bowling',round)).status,428)
+    }
+    verified=receipt
+    assert.equal((await post(env,'bowling',round)).status,200)
+})
