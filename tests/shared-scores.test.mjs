@@ -85,3 +85,9 @@ test('La API valida la modalidad, el nombre, la marca y el número de tiros',asy
         assert.equal((await submit(env,board,'a',alias,n,extra)).status,400)
     }
 })
+test('La base comprueba el recibo incluso para las versiones anteriores del tablero',()=>{
+    const {db}=database()
+    const write=db.prepare('INSERT INTO best_scores VALUES(?,?,?,?,?,?,?,?)')
+    assert.throws(()=>write.run('bowling','fixture','Piloto',10,1,-10,1,Date.now()),/unverified finish/)
+    assert.equal(db.prepare('SELECT COUNT(*) AS total FROM best_scores').get().total,0)
+})
