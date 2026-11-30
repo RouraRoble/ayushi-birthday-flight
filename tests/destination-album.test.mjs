@@ -35,3 +35,16 @@ test('El álbum antiguo conserva las escalas leídas y descarta el sobre inicial
     assert.deepEqual([...album.visited],[1,3])
     assert.deepEqual([...album.read],[1,3])
 })
+
+test('Dos pestañas pueden descubrir y leer cartas distintas sin perder ninguna al volver',()=>{
+    const data=new Map()
+    const storage={getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value)}
+    const first=new DestinationAlbum(storage),second=new DestinationAlbum(storage)
+    first.arrive(1);first.markRead(1)
+    second.arrive(2);second.markRead(2)
+    const reopened=new DestinationAlbum(storage)
+    assert.deepEqual([...reopened.read].sort(),[1,2])
+    assert.deepEqual([...reopened.visited].sort(),[1,2])
+    first.refresh()
+    assert.ok(first.read.has(2))
+})

@@ -31,6 +31,7 @@ export class FlightNavigation {
         new ResizeObserver(positionButton).observe(pilot)
 
         const pointers = new Map()
+        const bowling = flight.game.world.areas.bowling.match
         let candidate = null
         const midpoint = () => {
             const [a, b] = pointers.values()
@@ -39,9 +40,8 @@ export class FlightNavigation {
         }
         const down = e => {
             if (!flight.kind || e.button !== 0 || document.querySelector('dialog[open]')) return
-            const match=flight.game.world.areas.bowling.match
-            const ball=match.grab(e)
-            if(match.active&&!ball)return
+            const ball=bowling.grab(e)
+            if(bowling.active&&!ball)return
             if(e.pointerType!=='mouse')this.canvas.setPointerCapture(e.pointerId)
             if(ball)return
             const p = {x:e.clientX, y:e.clientY}
@@ -51,9 +51,10 @@ export class FlightNavigation {
         const move = e => {
             if(e.pointerType==='mouse'&&!(e.buttons&1)){
                 if(pointers.delete(e.pointerId))candidate=null
+                if(bowling.pointer?.id===e.pointerId)bowling.cancelGrab()
                 return
             }
-            if(flight.game.world.areas.bowling.match.drag(e))return
+            if(bowling.drag(e))return
             if (!pointers.has(e.pointerId)) return
             const previous = midpoint()
             pointers.set(e.pointerId, {x:e.clientX, y:e.clientY})
@@ -65,7 +66,7 @@ export class FlightNavigation {
                 this.view.zoom.baseRatio = THREE.MathUtils.clamp(this.view.zoom.baseRatio + (current.span-previous.span)*.005, 0, 1)
         }
         const end = e => {
-            if(flight.game.world.areas.bowling.match.release(e))return
+            if(bowling.release(e))return
             if (!pointers.has(e.pointerId)) return
             if (e.type === 'pointerup' && candidate && Math.hypot(e.clientX-candidate.x, e.clientY-candidate.y) < candidate.threshold)
                 tap(e, candidate.city)
@@ -79,7 +80,13 @@ export class FlightNavigation {
         window.addEventListener('pointerup', end)
         window.addEventListener('pointercancel', end)
         this.canvas.addEventListener('lostpointercapture', e => {if(e.pointerType!=='mouse')end(e)})
-        window.addEventListener('blur', () => { pointers.clear(); candidate = null })
+        const cancelGesture = () => {
+            pointers.clear()
+            candidate = null
+            bowling.cancelGrab()
+        }
+        window.addEventListener('blur', cancelGesture)
+        document.addEventListener('visibilitychange', () => {if(document.hidden)cancelGesture()})
     }
 
     pan(previous, current) {

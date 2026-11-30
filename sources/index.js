@@ -15,6 +15,8 @@ const game = new Game()
 if(import.meta.env.VITE_GAME_PUBLIC) window.game = game
 game.ready.catch(error => {
     console.warn('Hangar 3D', error)
+    const renderer=game.rendering?.renderer
+    if(renderer?.hasInitialized())renderer.setAnimationLoop(null)
     document.getElementById('gate-message').hidden = true
     const panel = document.getElementById('mail-panel')
     panel.hidden = false
@@ -31,6 +33,7 @@ game.ready.catch(error => {
     const mapButton=document.getElementById('mailbox')
     mapButton.hidden=false
     mapButton.onclick=()=>{
+        album.refresh()
         document.getElementById('sector-map').hidden=true
         map.querySelector('details').hidden=false
         document.getElementById('place-items').replaceChildren(...Object.entries(gameNames).map(([id,name])=>action(name,()=>{map.close();openGame(id)})),action('Tablón de récords',()=>{map.close();openScores()}))

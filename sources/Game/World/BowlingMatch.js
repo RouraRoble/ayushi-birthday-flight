@@ -78,12 +78,15 @@ export class BowlingMatch {
         return {x:r.left+(v.x+1)*r.width/2,y:r.top+(1-v.y)*r.height/2,z:v.z}
     }
     grab(e) {
-        if(this.game.birthday.kind!=='free' || (this.active && this.phase!=='ready'))return false
+        if(this.pointer || this.game.birthday.kind!=='free' || (this.active && this.phase!=='ready'))return false
         const ball=new THREE.Vector3().copy(this.lane.ball.body.translation()),p=this.screen(ball)
         if(!this.lane.frustum.isIn || Math.abs(p.z)>1 || Math.hypot(e.clientX-p.x,e.clientY-p.y)>(e.pointerType==='touch'?30:21))return false
         this.enter()
         this.pointer={id:e.pointerId,x:e.clientX,y:e.clientY}
         return true
+    }
+    cancelGrab() {
+        this.pointer=null
     }
     drag(e) {
         if(e.pointerId!==this.pointer?.id)return false

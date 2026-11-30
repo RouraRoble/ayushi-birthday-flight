@@ -1,18 +1,14 @@
 import {action, arcadeDialog, el} from './ArcadeDialog.js'
+import {browserStorage} from './BrowserStorage.js'
 
 const titles = {flight:'Contrarreloj', bowling:'Bolos', puzzle:'Maletas'}
 const key = name => 'ayushi-score-v1-' + name
-const fallback = new Map()
 function get(name, defaultValue) {
-    try {
-        const raw=localStorage.getItem(key(name))
-        return raw===null ? fallback.get(name) ?? defaultValue : JSON.parse(raw)
-    }
-    catch { return fallback.get(name) ?? defaultValue }
+    try {return JSON.parse(browserStorage.getItem(key(name))) ?? defaultValue}
+    catch {return defaultValue}
 }
 function put(name, value) {
-    fallback.set(name, value)
-    try { localStorage.setItem(key(name), JSON.stringify(value)) } catch {}
+    browserStorage.setItem(key(name),JSON.stringify(value))
 }
 function token() {
     let value = get('token', '')
@@ -53,12 +49,26 @@ async function flush(board,challenge) {
     if (sending.has(board)) return sending.get(board)
     const task = (async () => {
         const alias = get('alias','')
+        const slot = 'pending-' + board
         let pending
-        while (alias && (pending = get('pending-' + board, null))) {
-            if(!pending.ticket){put('pending-'+board,null);continue}
-            await post(board,{...pending,alias,token:token(),challenge})
+        while (alias && (pending = get(slot, null))) {
+            if(!pending.ticket){put(slot,null);continue}
+            const {alternate,...score}=pending
+            try {
+                await post(board,{...score,alias,token:token(),challenge:challenge?.ticket===score.ticket?challenge.answer:undefined})
+            } catch(error) {
+                error.ticket=score.ticket
+                if(error.status!==400&&error.status!==409)throw error
+                // A rejected ticket retires even during a background retry. Keep a newer
+                // eligible round if the former best expired while the device was offline.
+                const current=get(slot,null)
+                if(current?.id===score.id)put(slot,current.alternate??null)
+                if(!get(slot,null))throw error
+                challenge=undefined
+                continue
+            }
             challenge=undefined
-            if (get('pending-' + board, null)?.id === pending.id) put('pending-' + board, null)
+            if (get(slot,null)?.id===score.id)put(slot,null)
         }
     })()
     sending.set(board, task)
@@ -85,7 +95,14 @@ export async function finishScore(board, points, extra, round, proof={}) {
     const ticket=await round
     const score = {points,extra,ticket,...proof,id:Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-')}
     const pending=get('pending-'+board,null)
-    if (ticket && (!pending?.ticket || better(board,score,pending))) put('pending-'+board,score)
+    if (ticket) {
+        if(!pending?.ticket)put('pending-'+board,score)
+        else {
+            const {alternate,...previous}=pending
+            const [best,backup]=better(board,score,previous)?[score,previous]:[previous,score]
+            put('pending-'+board,{...best,alternate:backup})
+        }
+    }
     if (better(board, score, get('best-' + board,null))) put('best-' + board,score)
     openScores(board,score)
 }
@@ -156,11 +173,10 @@ export function openScores(initial = 'flight', latest = null) {
                 try{
                     await turnstileReady()
                     if(!dialog.open || version!==generation)return
-                    challengeWidget=window.turnstile.render(mount,{sitekey:error.sitekey,action:'hangar_score',cData:pending.ticket,
-                        callback:answer=>show(board,answer),'error-callback':()=>{status.textContent='Verificación pendiente. Puedes reintentarla.';return true}})
+                    challengeWidget=window.turnstile.render(mount,{sitekey:error.sitekey,action:'hangar_score',cData:error.ticket,
+                        callback:answer=>show(board,{ticket:error.ticket,answer}),'error-callback':()=>{status.textContent='Verificación pendiente. Puedes reintentarla.';return true}})
                 }catch{status.textContent='No se ha podido cargar la verificación.'}
             }else if(error.status===409 || error.status===400) {
-                if(get('pending-'+board,null)?.id===pending?.id)put('pending-'+board,null)
                 status.textContent='La marca queda en este dispositivo. Juega otra partida para entrar en el tablón.'
             }else if(error.status===429)status.textContent='Hay muchas partidas seguidas. Tu marca está guardada aquí. Vuelve a intentarlo en unos minutos.'
             else

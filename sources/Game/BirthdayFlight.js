@@ -76,7 +76,7 @@ export class BirthdayFlight {
         this.held=new Set()
         this.city=0;this.collected=0;this.flightTime=0;this.cruiseAge=0
         this.album=new DestinationAlbum()
-        this.postcards=new Map();this.activePost=null;this.postProjection=new THREE.Vector3()
+        this.postcards=new Map();this.activePost=null;this.arrivalPost=null;this.postProjection=new THREE.Vector3()
         this.postLayout=null
         for(const index of this.album.visited)
             this.postcards.set(index,addDestinationCard(this.landmarks[index],index))
@@ -205,15 +205,19 @@ export class BirthdayFlight {
     }
     readCard(index){
         if(!this.album.visited.has(index))return
-        openBirthdayCard(index,()=>this.album.markRead(index))
+        openBirthdayCard(index,()=>{
+            this.album.markRead(index)
+            if($('mail-album').open)this.updateMapProgress()
+        })
     }
     currentPost(){
         if(!this.kind||this.mode==='intro'||this.mode==='boarding'||this.mode==='bowling')return null
         if(['visit','arrived','quiz','reward','result'].includes(this.mode))return this.city||null
-        return postcardAt(this.stops,this.place,this.activePost)
+        return postcardAt(this.stops,this.place,this.arrivalPost)
     }
     updatePostcard(){
         const arrival=this.currentPost(),control=$('read-card')
+        this.arrivalPost=arrival
         if(arrival!==null&&!this.postcards.has(arrival)){
             this.album.arrive(arrival)
             this.postcards.set(arrival,addDestinationCard(this.landmarks[arrival],arrival))
@@ -268,6 +272,9 @@ export class BirthdayFlight {
     openAtlas(){
         const dialog=$('mail-album'),rows=$('album-items')
         if(!this.kind||dialog.open)return
+        this.album.refresh()
+        for(const index of this.album.visited)
+            if(!this.postcards.has(index))this.postcards.set(index,addDestinationCard(this.landmarks[index],index))
         const racing=this.kind==='race'
         $('atlas-note').textContent=racing?'Reloj en pausa. Toca una escala visitada para leer su carta.':'Toca un aeropuerto o un número para ir allí. Los números señalan los rincones del aeródromo.'
         rows.replaceChildren()
@@ -276,14 +283,19 @@ export class BirthdayFlight {
         this.stops.forEach((s,i)=>{
             const b=button('',()=>this.openMapStop(i))
             b.disabled=racing&&!this.album.visited.has(i)
-            const city=document.createElement('strong'),word=document.createElement('span')
-            city.textContent=s.name;word.textContent=i===0?'Salida':this.album.read.has(i)?'✓ Carta leída':this.album.visited.has(i)?'Carta por leer':'Por descubrir'
-            b.append(city,word);rows.append(b)
+            const city=document.createElement('strong')
+            city.textContent=s.name;b.append(city,document.createElement('span'));rows.append(b)
         })
-        $('atlas-phrase').textContent='Cartas leídas · '+this.album.read.size+' de 5'
+        this.updateMapProgress()
         const places=$('place-items');places.replaceChildren()
         places.closest('details').hidden=racing
         this.places.forEach((place,i)=>places.append(button((i+1)+' · '+place.name,()=>this.selectPlace(place))))
+    }
+    updateMapProgress(){
+        const rows=$('album-items').children
+        for(let i=0;i<rows.length;i++)
+            rows[i].lastElementChild.textContent=i===0?'Salida':this.album.read.has(i)?'✓ Carta leída':this.album.visited.has(i)?'Carta por leer':'Por descubrir'
+        $('atlas-phrase').textContent='Cartas leídas · '+this.album.read.size+' de 5'
     }
     selectPlace({item,name}){
         if(this.kind!=='free')return
