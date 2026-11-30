@@ -4,7 +4,7 @@
 
 Para jugar en local, haz doble clic en **Abrir el hangar.cmd** para jugar en este ordenador. **Abrir en el movil.cmd** muestra una dirección para el teléfono cuando ambos están conectados a la misma red. El ordenador sirve el juego desde la carpeta `dist` mientras está encendido.
 
-Al cargar, el avión espera en Barcelona con los mandos en tus manos. Con **Piloto automático** sale hacia Londres. Después vienen Bilbao, Agra, Nueva York y Tenerife. Toca el monumento o la postal al aterrizar para ver la portada. **Leer carta** abre la felicitación y **×** la cierra. En **Mapa** puedes poner rumbo a otra ciudad y volver a las que ya has descubierto.
+Al cargar, el avión espera en Barcelona con los mandos en tus manos. Con **Piloto automático** sale hacia Londres. Después vienen Bilbao, Agra, Nueva York y Tenerife. Toca el nombre o el monumento para animar la ciudad. Al aterrizar, la portadita con **Clic aquí** abre la felicitación. **Ver portada** muestra la ilustración en grande y **×** cierra la carta. En **Mapa** puedes poner rumbo a otra ciudad y volver a las que ya has descubierto.
 
 En **Contrarreloj**, recoge las 36 estrellas y llega a Tenerife en menos de un minuto. Activa **Turbo** para ganar tiempo y púlsalo de nuevo para volver a la velocidad de crucero. El reloj se para en las escalas y mientras consultas el mapa, una carta o el menú. Acierta la pregunta de cada ciudad para seguir. Puedes volver a intentarlo al final y mejorar tu récord.
 

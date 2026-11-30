@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { drawCardPages } from '../BirthdayCards.js'
+import { drawCardCover } from '../BirthdayCards.js'
 import { attribute, texture } from 'three/tsl'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -446,6 +446,7 @@ export function createBirthdayLandmark(game,index,farSide)
     group.add(mesh)
     const props=miniature.movable.map(({name,pivot,geometry})=>{
         const part=new THREE.Mesh(geometry,material)
+        part.name=name
         part.castShadow=part.receiveShadow=true;part.position.fromArray(pivot);group.add(part)
         return {name,pivot,part}
     })
@@ -488,18 +489,15 @@ export function addDestinationCard(landmark,index) {
     const book=new THREE.Group(),sign=landmark.userData.sign
     book.name='Carta de '+landmark.name;book.position.copy(sign.position)
     book.position.y+=.37;book.rotation.y=sign.rotation.y
-    const {pages,coverReady}=drawCardPages(index)
-    pages.forEach((canvas,page)=>{
-        const map=new THREE.CanvasTexture(canvas)
-        map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4
-        if(page===0)coverReady.then(()=>{map.needsUpdate=true})
-        const side=page===0?-1:1
-        const panel=new THREE.Mesh(new THREE.PlaneGeometry(1.48,2.08),new MeshDefaultMaterial({
-            colorNode:texture(map).rgb,side:THREE.DoubleSide
-        }))
-        panel.geometry.translate(side*.74,1.04,0);panel.rotation.y=-side*.20
-        book.add(panel)
-    })
+    const {canvas,coverReady}=drawCardCover(index)
+    const map=new THREE.CanvasTexture(canvas)
+    map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4
+    coverReady.then(()=>{map.needsUpdate=true})
+    const panel=new THREE.Mesh(new THREE.PlaneGeometry(1.48,2.08),new MeshDefaultMaterial({
+        colorNode:texture(map).rgb,side:THREE.DoubleSide
+    }))
+    panel.position.y=1.04
+    book.add(panel)
     landmark.add(book)
     return book
 }

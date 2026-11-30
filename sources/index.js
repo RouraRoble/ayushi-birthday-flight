@@ -1,7 +1,7 @@
 import './threejs-override.js'
 import { Game } from './Game/Game.js'
 import consoleLog from './data/consoleLog.js'
-import { birthdayCardCities, openBirthdayCard } from './Game/BirthdayCards.js'
+import { birthdayCardCities, openBirthdayCard, setCardPreview } from './Game/BirthdayCards.js'
 import { DestinationAlbum } from './Game/DestinationAlbum.js'
 
 if(import.meta.env.VITE_LOG)
@@ -29,9 +29,13 @@ game.ready.catch(error => {
         const city=birthdayCardCities[index],next=(index+1)%birthdayCardCities.length
         album.arrive(index)
         document.getElementById('mail-tag').textContent=city.toUpperCase()+' · UA 2911'
-        copy.textContent=index===0?'En este navegador puedes hacer el viaje en postales. Sales de Barcelona. La primera carta te espera en Londres.':'Has aterrizado en '+city+'. Toca tu destino para abrir la carta.'
+        copy.textContent=index===0?'En este navegador puedes hacer el viaje en postales. Sales de Barcelona. La primera carta te espera en Londres.':'Has aterrizado en '+city+'. Tu carta está aquí.'
         actions.replaceChildren()
-        if(index>0)actions.append(action('✉ '+city,()=>openBirthdayCard(index,()=>album.markRead(index))))
+        if(index>0){
+            const preview=action('',()=>openBirthdayCard(index,()=>album.markRead(index)))
+            setCardPreview(preview,index)
+            actions.append(preview)
+        }
         actions.append(action('Volar a '+birthdayCardCities[next],()=>arrive(next)),action('Reintentar el vuelo 3D',()=>location.reload()))
     }
     arrive(0)

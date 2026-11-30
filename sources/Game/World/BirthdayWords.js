@@ -2,7 +2,6 @@ import * as THREE from 'three/webgpu'
 import { Font } from 'three/addons/loaders/FontLoader.js'
 import { InteractivePoints } from '../InteractivePoints.js'
 import outlines from '../../data/birthday-type.json'
-import { birthdayStops } from '../../data/airfieldPlaces.js'
 
 // Pally Bold from Folio, drawn at the depth and with the palette of its landing-area letters.
 const font = new Font(outlines)
@@ -35,11 +34,14 @@ export class BirthdayWords {
         const boards = runway.stops.map((stop,index) => {
             const lane = runway.curve.getPointAt(stop.u)
             const center = lane.clone().lerp(stop.landmarkPosition,.47)
+            // Fit the departure name between the parked aircraft and the welcome lettering.
+            if(index===0)center.set(lane.x+.9,lane.y,lane.z+3.55)
             center.y = Math.max(lane.y,stop.landmarkPosition.y)+.10
-            return {data:birthdayStops[index],center,angle:facing,maxWidth:7.15}
+            return {data:{word:stop.name.toUpperCase(),action:stop.name},center,angle:facing,maxWidth:index===0?5.15:7.15}
         })
         const nameCenter=originals[0].position.clone().lerp(originals.at(-1).position,.5)
         nameCenter.y=.06
+        this.welcomeIndex=boards.length
         boards.push({data:{word:'AYUSHI KANDA',action:'Mover las letras de Ayushi'},center:nameCenter,angle:original.rotation.y,maxWidth:13})
         for(const item of originals){
             item.userData.object.visual.object3D.removeFromParent()
@@ -59,10 +61,11 @@ export class BirthdayWords {
                 const home = new THREE.Vector3(offset,0,0).applyQuaternion(orientation).add(center)
                 home.y += Math.max(size.y/2,baseline)*scale
                 const mesh = new THREE.Mesh(geometry,original.material)
-                mesh.userData.wordIndex=index
+                mesh.userData.destinationIndex=index
                 mesh.scale.setScalar(scale); mesh.position.copy(home); mesh.quaternion.copy(orientation)
                 mesh.castShadow = mesh.receiveShadow = true
                 game.scene.add(mesh)
+                if(index!==this.welcomeIndex)return [{mesh}]
                 const body = world.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(home.x,home.y,home.z).setRotation(orientation))
                 world.createCollider(R.ColliderDesc.cuboid(size.x*scale*.47,size.y*scale*.48,size.z*scale*.48)
                     .setCollisionGroups(game.physics.categories.object).setFriction(.62).setRestitution(.23).setMass(.18),body)
@@ -73,13 +76,33 @@ export class BirthdayWords {
                 InteractivePoints.STATE_CONCEALED,()=>activate(index))
             point.radius = 6.7
             point.intersect.shape.radius = 1.2
-            return { data, center, point, letters, footprint:{center,halfX:width*scale/2+.31,halfZ:.63,angle}, age: -1, brushed: false }
+            const axis=new THREE.Vector3(width*scale/2,0,0).applyQuaternion(orientation)
+            const mid=center.clone()
+            mid.y+=Math.max(...shapes.filter(Boolean).map(shape=>shape.size.y))*scale*.5
+            const ends=[mid.clone().sub(axis),mid.clone().add(axis)]
+            return { data, center, point, letters, ends, footprint:{center,halfX:width*scale/2+.31,halfZ:.63,angle}, age: -1, brushed: false }
         })
         this.pickable=this.items.flatMap(word=>word.letters.map(letter=>letter.mesh))
         game.ticker.events.on('tick',()=>this.update(game.ticker.delta),8)
     }
-    bounce(index) {
-        const word = this.items[index]
+    cityNearTap(x,y,rect,camera) {
+        let nearest=null, best=22*22
+        const screen=p=>{
+            const v=p.clone().project(camera)
+            return v.set((v.x+1)*rect.width*.5+rect.left,(1-v.y)*rect.height*.5+rect.top,v.z)
+        }
+        for(let index=0;index<this.welcomeIndex;index++){
+            const [a,b]=this.items[index].ends.map(screen)
+            if(Math.abs(a.z)>1||Math.abs(b.z)>1)continue
+            const dx=b.x-a.x,dy=b.y-a.y
+            const t=THREE.MathUtils.clamp(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1),0,1)
+            const distance=(x-a.x-t*dx)**2+(y-a.y-t*dy)**2
+            if(distance<best){best=distance;nearest=index}
+        }
+        return nearest
+    }
+    bounceWelcome() {
+        const word = this.items[this.welcomeIndex]
         if(word.age>=0) return
         word.age=0
         word.letters.forEach(({body},i)=>{
@@ -92,11 +115,11 @@ export class BirthdayWords {
     update(dt) {
         if(this.game.reveal.step<2) return
         const player=this.game.player.position, R=this.game.RAPIER
-        for(const [index,word] of this.items.entries()){
-            const near=word.letters.some(({home})=>Math.abs(home.y-player.y)<3.5 && (home.x-player.x)**2+(home.z-player.z)**2<1.55**2)
-            if(near&&!word.brushed)this.activate(index,false)
-            word.brushed=near
-            if(word.age<0)continue
+        const word=this.items[this.welcomeIndex]
+        const near=word.letters.some(({home})=>Math.abs(home.y-player.y)<3.5 && (home.x-player.x)**2+(home.z-player.z)**2<1.55**2)
+        if(near&&!word.brushed)this.activate(this.welcomeIndex,false)
+        word.brushed=near
+        if(word.age>=0){
             word.age+=dt
             for(const letter of word.letters){
                 const {body,mesh,home,orientation}=letter

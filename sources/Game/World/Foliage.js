@@ -1,6 +1,6 @@
 import { alea } from 'seedrandom'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { float, Fn, instance, mix, normalWorld, positionLocal, rotateUV, screenSize, screenUV, smoothstep, texture, uniform, uv, vec2 } from 'three/tsl'
+import { Fn, instance, min, mix, normalWorld, positionLocal, positionWorld, rotateUV, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl'
 import * as THREE from 'three/webgpu'
 import { Game } from '../Game.js'
 import { MeshDefaultMaterial } from '../Materials/MeshDefaultMaterial.js'
@@ -17,17 +17,12 @@ export class Foliage
         this.colorANode = colorANode
         this.colorBNode = colorBNode
         this.seeThrough = seeThrough
-        this.seeThroughMultiplier = 1
 
         this.setGeometry()
         this.setMaterial()
         this.setFromReferences()
         this.setInstancedMesh()
 
-        this.game.ticker.events.on('tick', () =>
-        {
-            this.update()
-        }, 10)
     }
 
     setGeometry()
@@ -92,10 +87,6 @@ export class Foliage
         // Alpha
         this.material.threshold = uniform(0.3)
 
-        this.material.seeThroughPosition = uniform(vec2())
-        this.material.seeThroughEdgeMin = uniform(0.11)
-        this.material.seeThroughEdgeMax = uniform(0.57)
-
         const foliageAlpha = Fn(() =>
         {
             const rotatedUv = rotateUV(
@@ -109,31 +100,17 @@ export class Foliage
 
         const alphaNode = Fn(() =>
         {
-            let alpha = float(1)
+            const leaf = foliageAlpha()
+            if(!this.seeThrough) return leaf.sub(this.material.threshold)
 
-            // See through around the vehicle
-            if(this.seeThrough)
-            {
-                // Distance to vehicle fade
-                const toVehicle = screenUV.sub(this.material.seeThroughPosition)
-                toVehicle.mulAssign(vec2(screenSize.x.div(screenSize.y), 1))
-                const distanceToVehicle = toVehicle.length()
-                const distanceFade = smoothstep(this.material.seeThroughEdgeMin, this.material.seeThroughEdgeMax, distanceToVehicle)
-
-                // Foliage texture
-                const foliageSDF = foliageAlpha()
-
-                // Alpha
-                alpha.assign(foliageSDF.mul(distanceFade.mul(this.material.threshold.oneMinus()).add(this.material.threshold)))
-            }
-            else
-            {
-                // Alpha
-                alpha.assign(foliageAlpha())
-            }
-
-            alpha.subAssign(this.material.threshold)
-            return alpha
+            // Only soften leaves that enter the fuselage or wings, in aircraft-local metres.
+            // Interpolating this affine transform keeps it out of the per-fragment work.
+            const local = varying(this.game.world.visualVehicle.worldToAircraft.mul(vec4(positionWorld, 1)).xyz)
+            const hull = local.sub(vec3(-.20, .13, 0)).div(vec3(2.30, .88, .80))
+            const wings = local.sub(vec3(-.13, -.04, 0)).div(vec3(.98, .54, 2.92))
+            const distanceSq = min(hull.dot(hull), wings.dot(wings))
+            const outside = distanceSq.smoothstep(.45, 1)
+            return leaf.mul(mix(this.material.threshold, 1, outside)).sub(this.material.threshold)
         })()
         
         // Instance
@@ -210,11 +187,4 @@ export class Foliage
         }
     }
 
-    update()
-    {
-        this.material.seeThroughPosition.value.copy(this.game.world.visualVehicle.screenPosition)
-
-        this.material.seeThroughEdgeMin.value = 3 / this.game.view.spherical.radius.current * this.seeThroughMultiplier
-        this.material.seeThroughEdgeMax.value = 15 / this.game.view.spherical.radius.current * this.seeThroughMultiplier
-    }
 }

@@ -87,19 +87,6 @@ export class Reveal
                 }
             )
 
-            // Cherry trees
-            if(this.game.world.cherryTrees)
-            {
-                gsap.to(
-                    this.game.world.cherryTrees.leaves,
-                    {
-                        seeThroughMultiplier: 1,
-                        ease: 'power1.inOut',
-                        duration: 2 / speedMultiplier,
-                        overwrite: true
-                    }
-                )
-            }
         }
         else if(step === 2)
         {

@@ -1,12 +1,3 @@
-export const birthdayStops = [
-    { word: 'FELIZ', action: 'Facturar la tarta', line: 'Barcelona te da permiso para despegar, Ayushi. La tarta viaja en cabina. Ya sabemos lo que pasa con las maletas.' },
-    { word: 'CUMPLEAÑOS', action: 'Subir al bus', line: 'Londres te desea un feliz cumpleaños. El Big Ben ha puesto la alarma para merendar y el conductor te ha guardado la ventanilla de arriba.' },
-    { word: 'AYUSHI', action: 'Llamar a Puppy', line: 'Ayushi, Puppy te ha olido el pintxo desde la otra orilla del Nervión. Tu nombre sigue entero. Del pintxo solo queda el palillo.' },
-    { word: 'SIGUE', action: 'Probar el eco', line: 'Grita «¡otra semana de vacaciones!» frente al Taj Mahal. El eco está de acuerdo contigo. Solo falta convencer al calendario.' },
-    { word: 'VOLANDO', action: 'Pedir un taxi', line: 'Nueva York te guarda la última porción de pizza. Date prisa: una rata con billete de metro acaba de preguntar por ella.' },
-    { word: 'ALTO', action: 'Soplar las velas', line: 'Sopla, Ayushi. Aquí arriba se apagan las velas de un solo intento. Tu pandilla te guarda tarta y el asiento de ventanilla para todo el año.' }
-]
-
 // Keys are the native Folio landmarks. Their triggers and three-dimensional signs stay in place.
 export const airfieldPlaces = {
     'Map': ['Ver el plano', 'atlas'],
