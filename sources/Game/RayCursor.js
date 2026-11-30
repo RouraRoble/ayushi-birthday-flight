@@ -13,6 +13,8 @@ export class RayCursor
         this.needsTest = false
 
         this.raycaster = new THREE.Raycaster()
+        this.ndcPointer = new THREE.Vector2()
+        this.hitPoint = new THREE.Vector3()
 
         this.setPointerTesting()
     }
@@ -52,6 +54,54 @@ export class RayCursor
     removeIntersect(intersect)
     {
         this.intersects = this.intersects.filter(_intersect => _intersect !== intersect)
+        if(this.currentIntersect === intersect) this.setHover(null)
+    }
+
+    inView(intersect)
+    {
+        const focus = this.game.view.focusPoint.position
+        return intersect.active && Math.hypot(focus.x - intersect.position.x, focus.z - intersect.position.z) <= this.game.view.optimalArea.radius
+    }
+
+    hitDistance(raycaster, shape)
+    {
+        if(shape instanceof THREE.Mesh)
+            return raycaster.intersectObject(shape)[0]?.distance ?? Infinity
+
+        let point
+        if(shape instanceof THREE.Sphere) point = raycaster.ray.intersectSphere(shape, this.hitPoint)
+        else if(shape instanceof THREE.Box3) point = raycaster.ray.intersectBox(shape, this.hitPoint)
+        else if(shape instanceof THREE.Plane) point = raycaster.ray.intersectPlane(shape, this.hitPoint)
+        return point ? point.distanceTo(raycaster.ray.origin) : Infinity
+    }
+
+    pick(raycaster, clickableOnly = true)
+    {
+        let closest = null, distance = Infinity
+        for(const intersect of this.intersects)
+        {
+            if((clickableOnly && !intersect.onClick) || !this.inView(intersect)) continue
+            const hit = this.hitDistance(raycaster, intersect.shape)
+            if(hit < distance) { distance = hit; closest = intersect }
+        }
+        return closest
+    }
+
+    setHover(next)
+    {
+        if(next === this.currentIntersect) return
+        const previous = this.currentIntersect
+        this.currentIntersect = next
+        if(previous) {
+            previous.isIntersecting = false
+            previous.onLeave?.()
+        }
+        if(next) {
+            next.isIntersecting = true
+            next.onEnter?.()
+        }
+        this.isAnyIntersecting = next !== null
+        this.game.canvasElement.style.cursor = next ? 'pointer' : ''
     }
 
     testIntersects(actionTrigger)
@@ -70,88 +120,10 @@ export class RayCursor
                 this.deltaCursor.y += Math.abs(this.game.inputs.pointer.delta.y)
             }
 
-            const intersects = this.intersects.filter((intersect) =>
-            {
-                // Test active
-                if(!intersect.active)
-                    return false
-
-                // Test too far
-                const distance = Math.hypot(
-                    this.game.view.focusPoint.position.x - intersect.position.x,
-                    this.game.view.focusPoint.position.z - intersect.position.z
-                )
-
-                if(distance > this.game.view.optimalArea.radius)
-                    return false
-
-                return true
-            })
-            let isAnyIntersecting = false
-
-            if(intersects.length)
-            {
-                const ndcPointer = new THREE.Vector2(
-                    (this.game.inputs.pointer.current.x / this.game.viewport.width) * 2 - 1,
-                    - ((this.game.inputs.pointer.current.y / this.game.viewport.height) * 2 - 1),
-                )
-                this.raycaster.setFromCamera(ndcPointer, this.game.view.camera)
-
-                // Each intersect
-                for(const intersect of intersects)
-                {
-                    let isIntersecting = false
-
-                    if(intersect.shape instanceof THREE.Sphere)
-                        isIntersecting = this.raycaster.ray.intersectsSphere(intersect.shape)
-                    if(intersect.shape instanceof THREE.Box3)
-                        isIntersecting = this.raycaster.ray.intersectsBox(intersect.shape)
-                    if(intersect.shape instanceof THREE.Plane)
-                        isIntersecting = this.raycaster.ray.intersectsPlane(intersect.shape)
-                    if(intersect.shape instanceof THREE.Mesh)
-                        isIntersecting = this.raycaster.intersectObject(intersect.shape).length
-
-                    // Intersect status changed
-                    if(isIntersecting !== intersect.isIntersecting)
-                    {
-                        intersect.isIntersecting = isIntersecting
-
-                        if(intersect.isIntersecting)
-                        {
-                            this.currentIntersect = intersect
-
-                            if(typeof intersect.onEnter === 'function')
-                                intersect.onEnter()
-                        }
-
-                        else
-                        {
-                            if(typeof intersect.onLeave === 'function')
-                                intersect.onLeave()
-                        }
-                    }
-
-                    // Save global intersect status
-                    if(isIntersecting)
-                    {
-                        isAnyIntersecting = true
-                    }
-                }
-
-                // Global intersect status changed
-                if(isAnyIntersecting !== this.isAnyIntersecting)
-                {
-                    this.isAnyIntersecting = isAnyIntersecting
-                    
-                    if(this.isAnyIntersecting)
-                        this.game.canvasElement.style.cursor = 'pointer'
-                    else
-                        this.game.canvasElement.style.cursor = null
-                }
-
-                if(!isAnyIntersecting)
-                    this.currentIntersect = null
-            }
+            const {x,y} = this.game.inputs.pointer.current
+            this.ndcPointer.set(2*x/this.game.viewport.width-1, 1-2*y/this.game.viewport.height)
+            this.raycaster.setFromCamera(this.ndcPointer, this.game.view.camera)
+            this.setHover(this.pick(this.raycaster, false))
 
             if(actionTrigger === 'start')
             {
@@ -186,7 +158,8 @@ export class RayCursor
                     {
                         intersect.isDown = false
 
-                        if(typeof intersect.onClick === 'function' && distance < 25)
+                        // FlightNavigation dispatches the flight's single tap after ruling out a drag or pinch.
+                        if(!this.game.birthday?.kind && typeof intersect.onClick === 'function' && distance < 25)
                             intersect.onClick()
                     }
                 }

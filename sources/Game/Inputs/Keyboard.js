@@ -21,6 +21,8 @@ export default class Keyboard
         addEventListener('keydown', (_event) =>
         {
             if(_event.repeat || document.querySelector('dialog[open]')) return
+            if(['Enter','NumpadEnter','Space'].includes(_event.code) && document.activeElement.closest('button, a[href], summary'))
+                return
             // On input, but not Escape key
             if(document.activeElement.matches('input, textarea, [contenteditable]') && _event.code !== 'Escape')
                 return

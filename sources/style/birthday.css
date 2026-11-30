@@ -83,6 +83,12 @@
 #album-items button{display:grid;text-align:left;min-height:50px;border:1px solid #bfab91;border-radius:5px;background:#f5e5cf;color:#41324b;font:750 14px/1.2 Nunito,sans-serif}
 #album-items button span{color:#715645;font-size:11px;letter-spacing:.055em}
 #atlas-phrase{margin:12px 0;font-weight:800}
+.atlas-heading{position:sticky;top:-17px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:-8px;background:#fff1dc}
+.atlas-heading h2{margin:0}
+.atlas-heading #album-close{min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:#48374e;font:800 27px/1 Nunito,sans-serif}
+@media(max-height:470px){.atlas-heading{top:-12px}}
+.birthday-mission canvas.experience{cursor:grab}
+.birthday-mission canvas.experience.is-panning{cursor:grabbing!important}
 #mail-album summary{cursor:pointer;padding:9px 0}
 #place-items{display:flex;flex-wrap:wrap;gap:4px}
 #place-items button{border-radius:7px;font:750 13px Nunito,sans-serif}

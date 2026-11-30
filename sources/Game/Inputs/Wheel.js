@@ -3,11 +3,11 @@ import { Events } from '../Events.js'
 
 export class Wheel
 {
-    constructor()
+    constructor(element)
     {
         this.events = new Events()
 
-        addEventListener('wheel', (_event) =>
+        element.addEventListener('wheel', (_event) =>
         {
             const normalized = normalizeWheel(_event)
 

@@ -150,7 +150,7 @@ export class View
         ]
         this.game.inputs.events.on('actionStart', (action) =>
         {
-            if(focusActionsNames.indexOf(action.name) !== -1)
+            if(!this.game.birthday?.kind && focusActionsNames.indexOf(action.name) !== -1)
                 this.focusPoint.isTracking = true
         })
 
@@ -305,6 +305,7 @@ export class View
 
         this.game.inputs.events.on('zoom', (action) =>
         {
+            if(this.game.birthday?.kind && this.game.birthday.paused()) return
             this.zoom.baseRatio -= action.value * this.zoom.sensitivity
             this.zoom.baseRatio = clamp(this.zoom.baseRatio, 0, 1)
         })

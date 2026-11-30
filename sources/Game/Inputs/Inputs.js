@@ -136,7 +136,7 @@ export class Inputs
 
     setWheel()
     {
-        this.wheel = new Wheel()
+        this.wheel = new Wheel(this.game.canvasElement)
 
         this.wheel.events.on('roll', (value) =>
         {

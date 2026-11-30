@@ -6,7 +6,7 @@ Para jugar en local, haz doble clic en **Abrir el hangar.cmd** para jugar en est
 
 Al cargar, el avión espera en Barcelona con los mandos en tus manos. Con **Piloto automático** sale hacia Londres. Después vienen Bilbao, Agra, Nueva York y Tenerife. Toca las letras de una ciudad para verlas saltar y animar su maqueta. Al aterrizar, **Clic aquí** muestra la portada ilustrada. **Leer carta** abre el interior y **×** cierra la carta.
 
-Arrastra el paisaje con el ratón o con un dedo, incluso durante un vuelo automático. La flecha de navegación vuelve a centrar el avión y orienta la vista en su rumbo. En vuelo libre, toca una ciudad del **Mapa** para aparecer allí con el avión. Los números señalan doce puntos de interés. En la cinta de maletas te espera un puzle, en la escuela se juega al tres en raya y en la sala de embarque puedes probar la calculadora.
+Arrastra el paisaje con el ratón o con un dedo mientras el avión sigue su curso. **Centrar** vuelve al avión y sigue sus giros. **Tomar los mandos** también devuelve la cámara al avión. Mantén **W** o **Acelerar** para darle gas. El **Mapa** pausa el vuelo. Ciérralo para volver a la misma vista o, en vuelo libre, toca una ciudad o un número para ir allí con el avión. Los números señalan doce puntos de interés. En la cinta de maletas te espera un puzle, en la escuela se juega al tres en raya y en la sala de embarque puedes probar la calculadora.
 
 En la **Bolera**, desliza la bola hacia los bolos o elige el ángulo y pulsa **Lanzar**. Tienes dos tiros para derribar los diez. Puedes subir o bajar las barreras durante la partida.
 
